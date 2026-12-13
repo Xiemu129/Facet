@@ -75,13 +75,6 @@ struct ToolsView: View {
 
             Section {
                 NavigationLink {
-                    SandboxTokenView()
-                } label: {
-                    ToolRow(icon: "key.horizontal",
-                            title: L("Sandbox Token (blobswap)"),
-                            detail: L("Import sandbox-extension tokens"))
-                }
-                NavigationLink {
                     LogView()
                 } label: {
                     ToolRow(icon: "text.alignleft",
