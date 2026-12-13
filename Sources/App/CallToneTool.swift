@@ -16,10 +16,9 @@ struct CallToneTool: View {
             Section {
                 HStack(spacing: 14) {
                     Image(systemName: statusIcon)
-                        .font(.title2)
-                        .foregroundStyle(.white)
+                        .font(.system(size: 30, weight: .regular))
+                        .foregroundStyle(Color.accentColor)
                         .frame(width: 44, height: 44)
-                        .background(statusTint, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(statusTitle).font(.headline)
                         Text(statusDetail).font(.caption).foregroundStyle(.secondary)
@@ -43,7 +42,7 @@ struct CallToneTool: View {
             Section(L("Backup")) {
                 LabeledContent(L("Original tones backed up")) {
                     if model.hasBackup {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
                     } else {
                         Image(systemName: "circle.dashed").foregroundStyle(.secondary)
                     }
@@ -105,14 +104,6 @@ struct CallToneTool: View {
         case .some(true): return "speaker.slash.fill"
         case .some(false): return "speaker.wave.2.fill"
         case .none: return "questionmark"
-        }
-    }
-
-    private var statusTint: Color {
-        switch isSilenced {
-        case .some(true): return .green
-        case .some(false): return .secondary
-        case .none: return .orange
         }
     }
 
