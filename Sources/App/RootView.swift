@@ -55,7 +55,6 @@ struct BrandMark: View {
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject private var log = FacetLog.shared
-    @State private var export: TemporaryExport?
 
     var body: some View {
         List {
@@ -92,24 +91,6 @@ struct HomeView: View {
             }
         }
         .navigationTitle(Brand.name)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { shareLog() } label: { Image(systemName: "square.and.arrow.up") }
-                    .disabled(log.lines.isEmpty)
-                    .accessibilityLabel(L("Share Log"))
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(L("Clear")) { log.clear() }
-                    .disabled(log.lines.isEmpty)
-            }
-        }
-        .sheet(item: $export) { ShareSheet(export: $0) }
-    }
-
-    private func shareLog() {
-        guard !log.lines.isEmpty else { return }
-        let name = "Facet-session-\(Int(Date.now.timeIntervalSince1970)).log"
-        export = try? TemporaryExport(data: Data(log.text.utf8), name: name)
     }
 
     /// e.g. "iPhone18,1"
