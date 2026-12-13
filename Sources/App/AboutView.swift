@@ -100,9 +100,7 @@ struct AboutView: View {
         return VStack(spacing: 8) {
             Text("Version: \(Brand.version) (\(Brand.build))")
                 .foregroundStyle(.secondary)
-            Text("Developed by \(Brand.developer)")
-                .foregroundStyle(.secondary.opacity(0.7))
-            Text("© \(String(year)) \(Brand.developer). All rights reserved.")
+            Text("© \(String(year)) \(Brand.name). All rights reserved.")
                 .foregroundStyle(.secondary.opacity(0.5))
         }
         .font(.caption)
