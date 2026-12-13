@@ -86,7 +86,7 @@ struct AboutView: View {
                     }
                 }
             } header: {
-                Text(L("Acknowledgements & Open Source"))
+                Text(L("Developer"))
             } footer: {
                 footer
             }
@@ -135,15 +135,6 @@ private struct DeveloperCredit: Identifiable {
         .init(name: "lostfnm", login: "lostfnm",
               role: "hotd0g sandbox escape exploit author",
               url: URL(string: "https://github.com/lostfnm/hotd0g")!),
-        .init(name: "LinkPass888", login: "LinkPass888",
-              role: "Call recording tone mute",
-              url: URL(string: "https://github.com/LinkPass888/AirBeep")!),
-        .init(name: "rooootdev", login: "rooootdev",
-              role: "WebKit respring technique",
-              url: URL(string: "https://github.com/rooootdev/neospring")!),
-        .init(name: "Leminlimez", login: "leminlimez",
-              role: "System customization reference",
-              url: URL(string: "https://github.com/leminlimez/Nugget")!),
     ]
 }
 
