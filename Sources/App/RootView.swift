@@ -124,7 +124,7 @@ struct HomeView: View {
                         .environment(\.layoutDirection, .leftToRight)
                         .padding(12)
                 }
-                .frame(height: 430)
+                .frame(height: 340)
                 .background(Self.logBlockColor,
                             in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .contextMenu {
