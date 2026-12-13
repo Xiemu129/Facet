@@ -79,7 +79,8 @@ struct HomeView: View {
         guard let range = raw.range(of: "[hotd0g] ") else { return nil }
         let msg = String(raw[range.upperBound...])
         if msg.hasPrefix("signing:") || msg.hasPrefix("read ") || msg.hasPrefix("write ")
-            || msg.hasPrefix("interface:") || msg.hasPrefix("grant") { return nil }
+            || msg.hasPrefix("interface:") || msg.hasPrefix("grant")
+            || msg.hasPrefix("carrier: bookmark failed") { return nil }
         func after(_ prefix: String) -> String? {
             msg.hasPrefix(prefix) ? String(msg.dropFirst(prefix.count)) : nil
         }
