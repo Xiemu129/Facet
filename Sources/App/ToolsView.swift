@@ -15,7 +15,7 @@ struct ToolsView: View {
                 NavigationLink {
                     WalletCardTool()
                 } label: {
-                    ToolRow(icon: "creditcard", tint: .green,
+                    ToolRow(icon: "creditcard",
                             title: L("Wallet Card Face"),
                             detail: L("Replace pass artwork"))
                 }
@@ -25,42 +25,42 @@ struct ToolsView: View {
                 NavigationLink {
                     IconThemeTool()
                 } label: {
-                    ToolRow(icon: "app.badge.checkmark", tint: .pink,
+                    ToolRow(icon: "app.badge.checkmark",
                             title: L("Custom App Icons"),
                             detail: L("Replace icons & auto-hide originals"))
                 }
                 NavigationLink {
                     BadgeTool()
                 } label: {
-                    ToolRow(icon: "app.badge", tint: .red,
+                    ToolRow(icon: "app.badge",
                             title: L("App Badges"),
                             detail: L("Customize or clear Home Screen red badges"))
                 }
                 NavigationLink {
                     StatusBarTool()
                 } label: {
-                    ToolRow(icon: "cellularbars", tint: .blue,
+                    ToolRow(icon: "cellularbars",
                             title: L("Status Bar"),
                             detail: L("Carrier, battery and bars (dual-SIM)"))
                 }
                 NavigationLink {
                     SpringBoardTool(domains: [.camera], titleKey: "Camera")
                 } label: {
-                    ToolRow(icon: "camera.aperture", tint: .teal,
+                    ToolRow(icon: "camera.aperture",
                             title: L("Camera"),
                             detail: L("Hidden camera switches"))
                 }
                 NavigationLink {
                     SpringBoardTool(domains: [.springboard, .globalPreferences], titleKey: "System Tweaks")
                 } label: {
-                    ToolRow(icon: "switch.2", tint: .indigo,
+                    ToolRow(icon: "switch.2",
                             title: L("System Tweaks"),
                             detail: L("Hidden preference toggles"))
                 }
                 NavigationLink {
                     CallToneTool()
                 } label: {
-                    ToolRow(icon: "phone.badge.waveform", tint: .orange,
+                    ToolRow(icon: "phone.badge.waveform",
                             title: L("Call Recording Tones"),
                             detail: L("Silence the disclosure beeps"))
                 }
@@ -70,14 +70,14 @@ struct ToolsView: View {
                 Button {
                     model.respring()
                 } label: {
-                    ToolRow(icon: "arrow.triangle.2.circlepath", tint: .purple,
+                    ToolRow(icon: "arrow.triangle.2.circlepath",
                             title: L("Refresh SpringBoard"),
                             detail: L("Reload the home screen to apply system changes"))
                 }
                 NavigationLink {
                     LogView()
                 } label: {
-                    ToolRow(icon: "text.alignleft", tint: .gray,
+                    ToolRow(icon: "text.alignleft",
                             title: L("Session Log"),
                             detail: L("What each operation did"))
                 }
@@ -89,7 +89,6 @@ struct ToolsView: View {
 
 struct ToolRow: View {
     let icon: String
-    let tint: Color
     let title: String
     let detail: String
 
@@ -99,7 +98,7 @@ struct ToolRow: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 30, height: 30)
-                .background(tint, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).foregroundStyle(.primary)
                 Text(detail).font(.caption).foregroundStyle(.secondary)
