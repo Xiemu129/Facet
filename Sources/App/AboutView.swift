@@ -50,11 +50,6 @@ struct AboutView: View {
             }
 
             Section {
-                Text(L("For learning and research. Rewriting system files is unofficial and may make Wallet, SpringBoard or call recording behave unexpectedly. Originals are backed up first, but use at your own risk."))
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-
-            Section {
                 ForEach(DeveloperCredit.all) { credit in
                     Link(destination: credit.url) {
                         HStack(spacing: 12) {
@@ -88,6 +83,11 @@ struct AboutView: View {
                 }
             } header: {
                 Text(L("Developer"))
+            }
+
+            Section {
+                Text(L("For learning and research. Rewriting system files is unofficial and may make Wallet, SpringBoard or call recording behave unexpectedly. Originals are backed up first, but use at your own risk."))
+                    .font(.footnote).foregroundStyle(.secondary)
             } footer: {
                 footer
             }
