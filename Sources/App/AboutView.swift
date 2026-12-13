@@ -35,6 +35,7 @@ struct AboutView: View {
             Section {
                 LabeledContent(L("Hardware Model"), value: Self.hardwareModel)
                 LabeledContent(L("iOS Version"), value: Self.iOSVersion)
+                LabeledContent(L("Sandbox Exploit"), value: "hotd0g")
                 LabeledContent(L("Supported OS"), value: Brand.osRange)
             } header: {
                 Text(L("Device"))
