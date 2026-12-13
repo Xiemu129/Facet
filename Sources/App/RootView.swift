@@ -54,23 +54,38 @@ struct BrandMark: View {
 
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
-    @ObservedObject private var log = FacetLog.shared
+    @State private var export: TemporaryExport?
+
+    /// Device / software info shown in the home log card (not the session log).
+    private var infoText: String {
+        [
+            "[*] \(Brand.name) v\(Brand.version) (Build \(Brand.build))",
+            "[*] \(L("Runtime Environment")): iOS \(UIDevice.current.systemVersion), \(L("Device Identifier")): \(Self.hardwareModel) (\(Self.osBuild))",
+            "[*] \(L("Sandbox Exploit")): hotd0g",
+            "[*] \(L("Supported OS")): \(Brand.osRange)",
+        ].joined(separator: "\n")
+    }
 
     var body: some View {
         List {
             Section {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        Text(log.lines.isEmpty ? L("No activity yet.") : log.text)
-                            .font(.system(.caption, design: .monospaced))
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .environment(\.layoutDirection, .leftToRight)
-                            .id("logBottom")
+                ScrollView {
+                    Text(infoText)
+                        .font(.system(.caption, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                .frame(height: 240)
+                .contextMenu {
+                    Button {
+                        UIPasteboard.general.string = infoText
+                    } label: {
+                        Label(L("Copy Log"), systemImage: "doc.on.doc")
                     }
-                    .frame(height: 240)
-                    .onChange(of: log.lines.count) { _ in
-                        proxy.scrollTo("logBottom", anchor: .bottom)
+                    Button {
+                        exportLog()
+                    } label: {
+                        Label(L("Export Log"), systemImage: "square.and.arrow.up")
                     }
                 }
             } header: {
@@ -91,14 +106,23 @@ struct HomeView: View {
             }
         }
         .navigationTitle(Brand.name)
+        .sheet(item: $export) { ShareSheet(export: $0) }
+    }
+
+    private func exportLog() {
+        let name = "Facet-info-\(Int(Date.now.timeIntervalSince1970)).log"
+        export = try? TemporaryExport(data: Data(infoText.utf8), name: name)
     }
 
     /// e.g. "iPhone18,1"
     private static var hardwareModel: String { sysctlString("hw.machine") }
 
+    /// e.g. "24B156"
+    private static var osBuild: String { sysctlString("kern.osversion") }
+
     /// e.g. "27.2.1 (24B156)"
     private static var iOSVersion: String {
-        let build = sysctlString("kern.osversion")
+        let build = osBuild
         let version = UIDevice.current.systemVersion
         return build.isEmpty ? version : "\(version) (\(build))"
     }

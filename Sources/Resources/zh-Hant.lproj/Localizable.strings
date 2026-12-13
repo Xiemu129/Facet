@@ -311,3 +311,7 @@
 "Runtime Log" = "運行日誌";
 "Quick Actions" = "快捷操作";
 "Respring" = "註銷裝置 (Respring)";
+"Copy Log" = "複製日誌";
+"Export Log" = "匯出日誌";
+"Runtime Environment" = "運行環境";
+"Device Identifier" = "裝置識別符";

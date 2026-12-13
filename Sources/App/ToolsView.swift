@@ -66,6 +66,15 @@ struct ToolsView: View {
                 }
             }
 
+            Section {
+                NavigationLink {
+                    LogView()
+                } label: {
+                    ToolRow(icon: "text.alignleft",
+                            title: L("Session Log"),
+                            detail: L("What each operation did"))
+                }
+            }
         }
         .navigationTitle(L("Features"))
     }
