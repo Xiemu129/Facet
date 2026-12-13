@@ -74,8 +74,11 @@ struct HomeView: View {
                         .font(.system(.caption, design: .monospaced))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .environment(\.layoutDirection, .leftToRight)
+                        .padding(12)
                 }
                 .frame(height: 240)
+                .background(Color(.secondarySystemBackground),
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .contextMenu {
                     Button {
                         UIPasteboard.general.string = infoText
