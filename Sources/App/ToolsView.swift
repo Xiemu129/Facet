@@ -37,6 +37,13 @@ struct ToolsView: View {
                             detail: L("Customize or clear Home Screen red badges"))
                 }
                 NavigationLink {
+                    ShortcutsInfoView()
+                } label: {
+                    ToolRow(icon: "bolt.circle",
+                            title: L("Shortcuts & Control Center"),
+                            detail: L("Badge actions for Shortcuts and Control Center"))
+                }
+                NavigationLink {
                     StatusBarTool()
                 } label: {
                     ToolRow(icon: "cellularbars",
@@ -97,5 +104,30 @@ struct ToolRow: View {
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+
+/// v0.1.9 additions: Shortcuts App Intents + Control Center widgets.
+struct ShortcutsInfoView: View {
+    var body: some View {
+        List {
+            Section {
+                Text(L("Add Facet actions in the Shortcuts app, or add the Facet controls to Control Center (iOS 18+)."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section(L("Shortcuts")) {
+                Label(L("Clear Badges & Respring"), systemImage: "app.badge.checkmark")
+                Label(L("Clear All App Badges"), systemImage: "app.badge")
+                Label(L("Clear App Badge"), systemImage: "app")
+                Label(L("Refresh SpringBoard"), systemImage: "arrow.clockwise")
+            }
+            Section(L("Control Center")) {
+                Label(L("Clear Badges & Respring"), systemImage: "app.badge.checkmark")
+                Label(L("Clear All App Badges"), systemImage: "app.badge")
+                Label(L("Refresh SpringBoard"), systemImage: "arrow.clockwise")
+            }
+        }
+        .navigationTitle(L("Shortcuts & Control Center"))
     }
 }
