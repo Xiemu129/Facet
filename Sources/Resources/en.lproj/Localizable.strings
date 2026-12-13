@@ -299,3 +299,7 @@
 "Call recording tone mute" = "Call recording tone mute";
 "WebKit respring technique" = "WebKit respring technique";
 "System customization reference" = "System customization reference";
+
+"Device" = "Device";
+"Hardware Model" = "Hardware Model";
+"iOS Version" = "iOS Version";

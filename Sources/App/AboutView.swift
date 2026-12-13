@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import Darwin
 
 struct AboutView: View {
     var body: some View {
@@ -32,8 +33,11 @@ struct AboutView: View {
             }
 
             Section {
+                LabeledContent(L("Hardware Model"), value: Self.hardwareModel)
+                LabeledContent(L("iOS Version"), value: Self.iOSVersion)
                 LabeledContent(L("Supported OS"), value: Brand.osRange)
-                LabeledContent("iOS", value: UIDevice.current.systemVersion)
+            } header: {
+                Text(L("Device"))
             }
 
             Section {
@@ -93,6 +97,25 @@ struct AboutView: View {
             }
         }
         .navigationTitle(L("About"))
+    }
+
+    /// e.g. "iPhone18,1"
+    private static var hardwareModel: String { sysctlString("hw.machine") }
+
+    /// e.g. "27.2.1 (24B156)"
+    private static var iOSVersion: String {
+        let build = sysctlString("kern.osversion")
+        let version = UIDevice.current.systemVersion
+        return build.isEmpty ? version : "\(version) (\(build))"
+    }
+
+    private static func sysctlString(_ name: String) -> String {
+        var size = 0
+        sysctlbyname(name, nil, &size, nil, 0)
+        guard size > 0 else { return "" }
+        var buffer = [CChar](repeating: 0, count: size)
+        sysctlbyname(name, &buffer, &size, nil, 0)
+        return String(cString: buffer)
     }
 
     private var footer: some View {

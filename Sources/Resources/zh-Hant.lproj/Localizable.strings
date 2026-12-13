@@ -299,3 +299,7 @@
 "Call recording tone mute" = "通話錄音提示音靜音";
 "WebKit respring technique" = "WebKit respring 技術";
 "System customization reference" = "系統自訂工具參考";
+
+"Device" = "裝置";
+"Hardware Model" = "硬體型號";
+"iOS Version" = "iOS 版本";
