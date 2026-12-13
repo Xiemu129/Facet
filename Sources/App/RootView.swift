@@ -67,8 +67,44 @@ struct HomeView: View {
             "[*] \(L("Supported OS")): \(Brand.osRange)",
             "[*] \(L("Verified System")): \(Self.isSupportedSystem ? L("Supported") : L("Unsupported"))",
         ]
-        lines += log.lines.filter { $0.localizedCaseInsensitiveContains("signing") }
+        lines += Self.signingLines
+        if log.lines.contains(where: { $0.contains("belongs to another app") }) {
+            lines.append("[*] \(L("Signing Warning")): \(L("The signature application-identifier belongs to another app"))")
+        }
         return lines.joined(separator: "\n")
+    }
+
+    /// The signing summary parsed into localized [*] lines.
+    private static var signingLines: [String] {
+        var fields: [String: String] = [:]
+        for pair in Hotd0g.signingSummary().split(separator: " ") {
+            let parts = pair.split(separator: "=", maxSplits: 1)
+            if parts.count == 2 { fields[String(parts[0])] = String(parts[1]) }
+        }
+        guard !fields.isEmpty else { return [] }
+        func yesNo(_ value: String?) -> String {
+            (value == "yes" || value == "YES") ? L("Yes") : L("No")
+        }
+        var lines: [String] = []
+        if let siri = fields["siri"] {
+            lines.append("[*] \(L("Siri Entitlement")): \(siri == "present" ? L("Present") : L("Absent"))")
+        }
+        if let team = fields["team"] {
+            lines.append("[*] \(L("Signing Team")): \(team)")
+        }
+        if let appid = fields["appid"] {
+            lines.append("[*] \(L("Application Identifier")): \(appid)")
+        }
+        if fields["bundleMatch"] != nil {
+            lines.append("[*] \(L("Bundle Match")): \(yesNo(fields["bundleMatch"]))")
+        }
+        if fields["profile"] != nil {
+            lines.append("[*] \(L("Provisioning Profile")): \(fields["profile"] == "yes" ? L("Present") : L("Absent"))")
+        }
+        if fields["siriInProfile"] != nil {
+            lines.append("[*] \(L("Siri in Profile")): \(yesNo(fields["siriInProfile"]))")
+        }
+        return lines
     }
 
     /// Whether the current iOS falls in the supported range (16.0 – 27.3).
@@ -88,7 +124,7 @@ struct HomeView: View {
                         .environment(\.layoutDirection, .leftToRight)
                         .padding(12)
                 }
-                .frame(height: 240)
+                .frame(height: 430)
                 .background(Self.logBlockColor,
                             in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .contextMenu {

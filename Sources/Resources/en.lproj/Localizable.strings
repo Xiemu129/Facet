@@ -318,3 +318,15 @@
 "Verified System" = "Verified system";
 "Supported" = "Supported";
 "Unsupported" = "Unsupported";
+"Siri Entitlement" = "Siri entitlement";
+"Signing Team" = "Signing team";
+"Application Identifier" = "Application identifier";
+"Bundle Match" = "Bundle match";
+"Provisioning Profile" = "Provisioning profile";
+"Siri in Profile" = "Siri in profile";
+"Signing Warning" = "Signing warning";
+"The signature application-identifier belongs to another app" = "The signature application-identifier belongs to another app";
+"Present" = "Present";
+"Absent" = "Absent";
+"Yes" = "Yes";
+"No" = "No";

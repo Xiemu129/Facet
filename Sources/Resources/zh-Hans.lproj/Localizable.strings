@@ -318,3 +318,15 @@
 "Verified System" = "已验证系统";
 "Supported" = "受支持";
 "Unsupported" = "不受支持";
+"Siri Entitlement" = "Siri 权限";
+"Signing Team" = "签名团队";
+"Application Identifier" = "应用标识";
+"Bundle Match" = "包名匹配";
+"Provisioning Profile" = "描述文件";
+"Siri in Profile" = "描述文件含 Siri";
+"Signing Warning" = "签名警告";
+"The signature application-identifier belongs to another app" = "签名中的应用标识属于其他 App";
+"Present" = "有";
+"Absent" = "无";
+"Yes" = "是";
+"No" = "否";
