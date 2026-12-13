@@ -77,7 +77,7 @@ struct HomeView: View {
                         .padding(12)
                 }
                 .frame(height: 240)
-                .background(Color(.secondarySystemBackground),
+                .background(Self.logBlockColor,
                             in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .contextMenu {
                     Button {
@@ -119,6 +119,16 @@ struct HomeView: View {
 
     /// e.g. "iPhone18,1"
     private static var hardwareModel: String { sysctlString("hw.machine") }
+
+    /// Gray log block: secondarySystemBackground matches the dark-mode
+    /// list row color, so use a lighter gray there to stay visible.
+    private static var logBlockColor: Color {
+        Color(UIColor { trait in
+            trait.userInterfaceStyle == .dark
+                ? .tertiarySystemBackground
+                : .secondarySystemBackground
+        })
+    }
 
     /// e.g. "24B156"
     private static var osBuild: String { sysctlString("kern.osversion") }
