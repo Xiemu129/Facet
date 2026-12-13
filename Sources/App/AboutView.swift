@@ -47,6 +47,11 @@ struct AboutView: View {
                 } label: {
                     Label(L("Diagnostics"), systemImage: "stethoscope")
                 }
+            } header: {
+                Text(L("Diagnostics"))
+            }
+
+            Section {
                 NavigationLink {
                     CreditsView()
                 } label: {
