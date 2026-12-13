@@ -290,3 +290,12 @@
 "applicationState.db not found." = "未找到应用角标数据库。";
 "Badge updated. Refresh SpringBoard to apply (or force-restart if it doesn't update)." = "角标已修改，刷新 SpringBoard 生效（如未变化请强制重启）。";
 "All badges cleared. Refresh SpringBoard to apply (or force-restart if they don't clear)." = "已清除全部角标，刷新 SpringBoard 生效（如未变化请强制重启）。";
+
+/* Developer credits (personal build) */
+"Acknowledgements & Open Source" = "致谢与开源参考";
+"Maintainer of this personal build" = "本自用版维护者";
+"Original author of Facet" = "Facet 原作者";
+"Sandbox extension shim" = "沙盒扩展 shim";
+"Call recording tone mute" = "通话录音提示音静音";
+"WebKit respring technique" = "WebKit 注销（respring）技术";
+"System customization reference" = "系统自定义工具参考";

@@ -32,6 +32,41 @@ struct AboutView: View {
             }
 
             Section {
+                ForEach(DeveloperCredit.all) { credit in
+                    Link(destination: credit.url) {
+                        HStack(spacing: 12) {
+                            AsyncImage(url: credit.avatarURL) { image in
+                                image.resizable().scaledToFill()
+                            } placeholder: {
+                                Image(systemName: "person.crop.circle.fill")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(width: 44, height: 44)
+                            .clipShape(Circle())
+
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(credit.name)
+                                    .font(.headline)
+                                    .foregroundStyle(.primary)
+                                Text(credit.subtitle)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+            } header: {
+                Label(L("Acknowledgements & Open Source"), systemImage: "star")
+            }
+
+            Section {
                 LabeledContent(L("Supported OS"), value: Brand.osRange)
                 LabeledContent("iOS", value: UIDevice.current.systemVersion)
             }
@@ -74,6 +109,47 @@ struct AboutView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
     }
+}
+
+// MARK: - Developer credits (personal build)
+
+private struct DeveloperCredit: Identifiable {
+    let name: String
+    /// GitHub login, used for the avatar (https://github.com/<login>.png).
+    let login: String
+    /// Optional author prefix shown before the localized role.
+    let author: String?
+    /// Localization key for the role description.
+    let role: String
+    let url: URL
+
+    var id: String { name }
+    var avatarURL: URL { URL(string: "https://github.com/\(login).png?size=132")! }
+    var subtitle: String {
+        if let author { return "\(author) · \(L(role))" }
+        return L(role)
+    }
+
+    static let all: [DeveloperCredit] = [
+        .init(name: "Xiemu129", login: "Xiemu129", author: nil,
+              role: "Maintainer of this personal build",
+              url: URL(string: "https://github.com/Xiemu129")!),
+        .init(name: "huami1314", login: "huami1314", author: nil,
+              role: "Original author of Facet",
+              url: URL(string: "https://github.com/huami1314")!),
+        .init(name: "hotd0g", login: "lostfnm", author: "lostfnm",
+              role: "Sandbox extension shim",
+              url: URL(string: "https://github.com/lostfnm/hotd0g")!),
+        .init(name: "AirBeep", login: "LinkPass888", author: "LinkPass888",
+              role: "Call recording tone mute",
+              url: URL(string: "https://github.com/LinkPass888/AirBeep")!),
+        .init(name: "NeoSpring", login: "rooootdev", author: "rooootdev",
+              role: "WebKit respring technique",
+              url: URL(string: "https://github.com/rooootdev/neospring")!),
+        .init(name: "Nugget", login: "leminlimez", author: "leminlimez",
+              role: "System customization reference",
+              url: URL(string: "https://github.com/leminlimez/Nugget")!),
+    ]
 }
 
 // MARK: - Credits (separate page, like GestaltX)

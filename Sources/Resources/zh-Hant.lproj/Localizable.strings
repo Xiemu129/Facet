@@ -290,3 +290,12 @@
 "applicationState.db not found." = "找不到 App 角標資料庫。";
 "Badge updated. Refresh SpringBoard to apply (or force-restart if it doesn't update)." = "角標已修改，重新整理 SpringBoard 生效（如未變化請強制重新啟動）。";
 "All badges cleared. Refresh SpringBoard to apply (or force-restart if they don't clear)." = "已清除全部角標，重新整理 SpringBoard 生效（如未變化請強制重新啟動）。";
+
+/* Developer credits (personal build) */
+"Acknowledgements & Open Source" = "致謝與開源參考";
+"Maintainer of this personal build" = "本自用版維護者";
+"Original author of Facet" = "Facet 原作者";
+"Sandbox extension shim" = "沙盒擴展 shim";
+"Call recording tone mute" = "通話錄音提示音靜音";
+"WebKit respring technique" = "WebKit respring 技術";
+"System customization reference" = "系統自訂工具參考";

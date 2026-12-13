@@ -290,3 +290,12 @@
 "applicationState.db not found." = "App badge database not found.";
 "Badge updated. Refresh SpringBoard to apply (or force-restart if it doesn't update)." = "Badge updated. Refresh SpringBoard to apply (or force-restart if it doesn't update).";
 "All badges cleared. Refresh SpringBoard to apply (or force-restart if they don't clear)." = "All badges cleared. Refresh SpringBoard to apply (or force-restart if they don't clear).";
+
+/* Developer credits (personal build) */
+"Acknowledgements & Open Source" = "Acknowledgements & Open Source";
+"Maintainer of this personal build" = "Maintainer of this personal build";
+"Original author of Facet" = "Original author of Facet";
+"Sandbox extension shim" = "Sandbox extension shim";
+"Call recording tone mute" = "Call recording tone mute";
+"WebKit respring technique" = "WebKit respring technique";
+"System customization reference" = "System customization reference";
