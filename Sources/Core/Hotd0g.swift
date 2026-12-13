@@ -50,14 +50,118 @@ enum Hotd0g {
         }
     }
 
+    // MARK: - External sandbox tokens (blobswap / hotd0g helper compatibility)
+
+    private static let tokenDefaultsKey = "Facet.sandboxTokens.v1"
+    private static let tokenLock = NSLock()
+    private static var consumedRoots: Set<String> = []
+
+    static var activeTokenPaths: [String] {
+        tokenLock.lock()
+        defer { tokenLock.unlock() }
+        return consumedRoots.sorted()
+    }
+
+    static var savedTokenStrings: [String] {
+        UserDefaults.standard.stringArray(forKey: tokenDefaultsKey) ?? []
+    }
+
+    private static func extractPath(from token: String) -> String? {
+        let parts = token.split(separator: ";")
+        guard let last = parts.last else { return nil }
+        let path = String(last).trimmingCharacters(in: .whitespacesAndNewlines)
+        return path.hasPrefix("/") ? path : nil
+    }
+
+    private static func normalizePath(_ path: String) -> String {
+        var p = path
+        while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
+        if p.hasPrefix("/var/") { p = "/private" + p }
+        return p
+    }
+
+    static func hasTokenCoverage(for path: String) -> Bool {
+        let target = normalizePath(path)
+        tokenLock.lock()
+        let roots = consumedRoots
+        tokenLock.unlock()
+        for root in roots {
+            if target == root || target.hasPrefix(root + "/") {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Consumes any previously saved external sandbox tokens on launch.
+    @discardableResult
+    static func consumeSavedTokens() -> [String] {
+        let saved = savedTokenStrings
+        guard !saved.isEmpty else { return [] }
+        var okRoots: Set<String> = []
+        for raw in saved {
+            if hd_consume_token(raw) >= 0, let p = extractPath(from: raw) {
+                okRoots.insert(normalizePath(p))
+            }
+        }
+        tokenLock.lock()
+        consumedRoots.formUnion(okRoots)
+        let all = consumedRoots.sorted()
+        tokenLock.unlock()
+        return all
+    }
+
+    /// Parses one or more newline-separated sandbox-extension tokens (e.g. copied
+    /// from YangJiiii/blobswap), consumes them immediately, and persists valid ones.
+    @discardableResult
+    static func importTokens(_ raw: String) -> (consumed: Int, paths: [String]) {
+        let candidates = raw
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+
+        var validTokens = savedTokenStrings
+        var consumedCount = 0
+        var addedPaths: [String] = []
+
+        for tok in candidates {
+            if hd_consume_token(tok) >= 0 {
+                consumedCount += 1
+                if let p = extractPath(from: tok) {
+                    let norm = normalizePath(p)
+                    tokenLock.lock()
+                    consumedRoots.insert(norm)
+                    tokenLock.unlock()
+                    addedPaths.append(norm)
+                }
+                if !validTokens.contains(tok) {
+                    validTokens.append(tok)
+                }
+            }
+        }
+        if consumedCount > 0 {
+            UserDefaults.standard.set(validTokens, forKey: tokenDefaultsKey)
+        }
+        return (consumedCount, addedPaths)
+    }
+
+    static func clearImportedTokens() {
+        UserDefaults.standard.removeObject(forKey: tokenDefaultsKey)
+        tokenLock.lock()
+        consumedRoots.removeAll()
+        tokenLock.unlock()
+    }
+
     // MARK: - Connection
 
     @discardableResult
     static func connect() -> Bool {
-        dict(hd_connect())["ok"] as? Bool == true
+        if !activeTokenPaths.isEmpty { return true }
+        return dict(hd_connect())["ok"] as? Bool == true
     }
 
     static func grant(_ path: String) throws {
+        if hasTokenCoverage(for: path) { return }
         try check(dict(hd_grant_path(path)))
     }
 
@@ -65,6 +169,27 @@ enum Hotd0g {
 
     /// Reads a whole file, or nil when it does not exist.
     static func readOptional(_ path: String) throws -> Data? {
+        if hasTokenCoverage(for: path) {
+            let fd = open(path, O_RDONLY)
+            if fd < 0 {
+                if errno == ENOENT { return nil }
+                throw Hotd0gError.io(String(cString: strerror(errno)) + " (open)")
+            }
+            defer { close(fd) }
+            var out = Data()
+            var buf = [UInt8](repeating: 0, count: 16384)
+            while true {
+                let n = Darwin.read(fd, &buf, buf.count)
+                if n > 0 {
+                    out.append(contentsOf: buf[0..<n])
+                } else if n == 0 {
+                    break
+                } else {
+                    throw Hotd0gError.io(String(cString: strerror(errno)) + " (read)")
+                }
+            }
+            return out
+        }
         let result = dict(hd_read_file(path))
         if result["ok"] as? Bool == true { return result["data"] as? Data ?? Data() }
         if (result["errnoValue"] as? NSNumber)?.int32Value == ENOENT { return nil }
@@ -74,6 +199,27 @@ enum Hotd0g {
 
     /// Writes in place. The file must already exist (open without O_CREAT).
     static func write(_ path: String, _ data: Data) throws {
+        if hasTokenCoverage(for: path) {
+            let fd = open(path, O_WRONLY | O_TRUNC)
+            guard fd >= 0 else {
+                throw Hotd0gError.io(String(cString: strerror(errno)) + " (open)")
+            }
+            defer { close(fd) }
+            var ok = true
+            data.withUnsafeBytes { raw in
+                var remaining = raw.count
+                var base = raw.baseAddress
+                while remaining > 0 {
+                    let n = Darwin.write(fd, base, remaining)
+                    if n <= 0 { ok = false; break }
+                    remaining -= n
+                    base = base?.advanced(by: n)
+                }
+            }
+            fsync(fd)
+            if !ok { throw Hotd0gError.io(String(cString: strerror(errno)) + " (write)") }
+            return
+        }
         try check(dict(hd_write_file(path, data)))
     }
 

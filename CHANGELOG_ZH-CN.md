@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) | 简体中文
 
+## [0.1.10] - 2026-12-13
+
+### 新增
+
+- **适配 `YangJiiii/blobswap` 沙盒 Token**：新增「关于 → 沙盒 Token（blobswap）」，支持一键粘贴导入并消费 `hotd0g` 激活助手导出的沙盒扩展 Token，单显式 App ID 证书下可任意修改 Bundle ID 与其他 `hotd0g` 工具共存，并在鸣谢与 README 中致谢 `YangJiiii/blobswap`。
+
 ## [0.1.9] - 2026-12-13
 
 ### 新增
