@@ -32,6 +32,29 @@ struct AboutView: View {
             }
 
             Section {
+                LabeledContent(L("Supported OS"), value: Brand.osRange)
+                LabeledContent("iOS", value: UIDevice.current.systemVersion)
+            }
+
+            Section {
+                NavigationLink {
+                    DiagnosticsView()
+                } label: {
+                    Label(L("Diagnostics"), systemImage: "stethoscope")
+                }
+                NavigationLink {
+                    CreditsView()
+                } label: {
+                    Label(L("Credits & Licenses"), systemImage: "text.book.closed")
+                }
+            }
+
+            Section {
+                Text(L("For learning and research. Rewriting system files is unofficial and may make Wallet, SpringBoard or call recording behave unexpectedly. Originals are backed up first, but use at your own risk."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+
+            Section {
                 ForEach(DeveloperCredit.all) { credit in
                     Link(destination: credit.url) {
                         HStack(spacing: 12) {
@@ -63,30 +86,7 @@ struct AboutView: View {
                     }
                 }
             } header: {
-                Label(L("Acknowledgements & Open Source"), systemImage: "star")
-            }
-
-            Section {
-                LabeledContent(L("Supported OS"), value: Brand.osRange)
-                LabeledContent("iOS", value: UIDevice.current.systemVersion)
-            }
-
-            Section {
-                NavigationLink {
-                    DiagnosticsView()
-                } label: {
-                    Label(L("Diagnostics"), systemImage: "stethoscope")
-                }
-                NavigationLink {
-                    CreditsView()
-                } label: {
-                    Label(L("Credits & Licenses"), systemImage: "text.book.closed")
-                }
-            }
-
-            Section {
-                Text(L("For learning and research. Rewriting system files is unofficial and may make Wallet, SpringBoard or call recording behave unexpectedly. Originals are backed up first, but use at your own risk."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                Text(L("Acknowledgements & Open Source"))
             } footer: {
                 footer
             }
@@ -117,36 +117,31 @@ private struct DeveloperCredit: Identifiable {
     let name: String
     /// GitHub login, used for the avatar (https://github.com/<login>.png).
     let login: String
-    /// Optional author prefix shown before the localized role.
-    let author: String?
     /// Localization key for the role description.
     let role: String
     let url: URL
 
     var id: String { name }
     var avatarURL: URL { URL(string: "https://github.com/\(login).png?size=132")! }
-    var subtitle: String {
-        if let author { return "\(author) · \(L(role))" }
-        return L(role)
-    }
+    var subtitle: String { L(role) }
 
     static let all: [DeveloperCredit] = [
-        .init(name: "Xiemu129", login: "Xiemu129", author: nil,
+        .init(name: "Xiemu129", login: "Xiemu129",
               role: "Maintainer of this personal build",
               url: URL(string: "https://github.com/Xiemu129")!),
-        .init(name: "huami1314", login: "huami1314", author: nil,
+        .init(name: "huami1314", login: "huami1314",
               role: "Original author of Facet",
               url: URL(string: "https://github.com/huami1314")!),
-        .init(name: "hotd0g", login: "lostfnm", author: "lostfnm",
-              role: "Sandbox extension shim",
+        .init(name: "lostfnm", login: "lostfnm",
+              role: "hotd0g sandbox escape exploit author",
               url: URL(string: "https://github.com/lostfnm/hotd0g")!),
-        .init(name: "AirBeep", login: "LinkPass888", author: "LinkPass888",
+        .init(name: "LinkPass888", login: "LinkPass888",
               role: "Call recording tone mute",
               url: URL(string: "https://github.com/LinkPass888/AirBeep")!),
-        .init(name: "NeoSpring", login: "rooootdev", author: "rooootdev",
+        .init(name: "rooootdev", login: "rooootdev",
               role: "WebKit respring technique",
               url: URL(string: "https://github.com/rooootdev/neospring")!),
-        .init(name: "Nugget", login: "leminlimez", author: "leminlimez",
+        .init(name: "Leminlimez", login: "leminlimez",
               role: "System customization reference",
               url: URL(string: "https://github.com/leminlimez/Nugget")!),
     ]
