@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 //  ToolsView.swift
-//  The Tools home: one row per tool.
+//  Features: one row per tool.
 //
 
 import SwiftUI
@@ -66,24 +66,8 @@ struct ToolsView: View {
                 }
             }
 
-            Section {
-                Button {
-                    model.respring()
-                } label: {
-                    ToolRow(icon: "arrow.triangle.2.circlepath",
-                            title: L("Refresh SpringBoard"),
-                            detail: L("Reload the home screen to apply system changes"))
-                }
-                NavigationLink {
-                    LogView()
-                } label: {
-                    ToolRow(icon: "text.alignleft",
-                            title: L("Session Log"),
-                            detail: L("What each operation did"))
-                }
-            }
         }
-        .navigationTitle(Brand.name)
+        .navigationTitle(L("Features"))
     }
 }
 
