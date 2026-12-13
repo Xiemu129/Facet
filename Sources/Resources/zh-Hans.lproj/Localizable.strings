@@ -301,3 +301,13 @@
 "Clears all badges or a single app's badge, then refreshes SpringBoard." = "清除全部或指定单个应用的红点角标，并自动刷新 SpringBoard。";
 "Leave empty to clear all apps." = "留空则清除全部应用。";
 "Clear badge for ${app} and respring" = "清除 ${app} 的红点角标并注销";
+"Sandbox Token (blobswap)" = "沙盒 Token（blobswap）";
+"Paste Token from Clipboard" = "从剪贴板粘贴 Token";
+"Clear Imported Tokens" = "清除已导入 Token";
+"Activation Helper" = "激活助手兼容";
+"Active Token Paths" = "已生效路径";
+"Paste a sandbox token copied from YangJiiii/blobswap (hotd0g helper) so Facet can run with any Bundle ID without needing the exact profile App ID." = "粘贴从 YangJiiii/blobswap（hotd0g 激活助手）复制的沙盒 Token，即可让 Facet 使用任意 Bundle ID 共存安装，无需占用证书绑定的精确 App ID。";
+"Imported tokens cleared." = "已清除导入的 Token。";
+"Clipboard is empty." = "剪贴板为空。";
+"Token imported and activated." = "Token 已导入并激活。";
+"Invalid or expired sandbox token." = "无效或已失效的沙盒 Token。";

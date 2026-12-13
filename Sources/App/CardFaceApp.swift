@@ -14,6 +14,10 @@ struct FacetApp: App {
     @StateObject private var iconTheme = IconThemeModel()
     @StateObject private var badges = BadgeModel()
 
+    init() {
+        Hotd0g.consumeSavedTokens()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

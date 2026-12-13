@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [0.1.10] - 2026-12-13
+
+### Added
+
+- **Sandbox Token (`YangJiiii/blobswap` compatibility)**: added **About → Sandbox Token (blobswap)** to import and consume sandbox-extension tokens from the `hotd0g` activation helper, allowing Facet to run with any custom Bundle ID alongside other `hotd0g` tools on a single explicit-App-ID certificate.
+
 ## [0.1.9] - 2026-12-13
 
 ### Added

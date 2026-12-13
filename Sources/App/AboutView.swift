@@ -38,6 +38,11 @@ struct AboutView: View {
 
             Section {
                 NavigationLink {
+                    SandboxTokenView()
+                } label: {
+                    Label(L("Sandbox Token (blobswap)"), systemImage: "key.horizontal")
+                }
+                NavigationLink {
                     DiagnosticsView()
                 } label: {
                     Label(L("Diagnostics"), systemImage: "stethoscope")
@@ -90,6 +95,8 @@ struct CreditsView: View {
     private let credits: [Credit] = [
         .init(name: "hotd0g", author: "Simon Münch (lostfnm)", license: "GPL-3.0",
               url: "https://github.com/lostfnm/hotd0g"),
+        .init(name: "blobswap", author: "YangJiiii · rooootdev", license: "GPL-3.0",
+              url: "https://github.com/YangJiiii/blobswap"),
         .init(name: "WCLab", author: "huami1314", license: "GPL-3.0",
               url: "https://github.com/huami1314/WCLab"),
         .init(name: "NeoSpring", author: "rooootdev · neonmodder123 · skadz108", license: "GPL-3.0",
@@ -140,6 +147,80 @@ struct CreditsView: View {
         }
         .navigationTitle(L("Credits & Licenses"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - Sandbox Token (blobswap)
+
+struct SandboxTokenView: View {
+    @State private var paths: [String] = Hotd0g.activeTokenPaths
+    @State private var statusMessage: String?
+
+    var body: some View {
+        List {
+            Section {
+                Button {
+                    pasteFromClipboard()
+                } label: {
+                    Label(L("Paste Token from Clipboard"), systemImage: "doc.on.clipboard")
+                }
+                if !paths.isEmpty {
+                    Button(role: .destructive) {
+                        Hotd0g.clearImportedTokens()
+                        paths = []
+                        statusMessage = L("Imported tokens cleared.")
+                    } label: {
+                        Label(L("Clear Imported Tokens"), systemImage: "trash")
+                    }
+                }
+            } header: {
+                Text(L("Activation Helper"))
+            } footer: {
+                Text(L("Paste a sandbox token copied from YangJiiii/blobswap (hotd0g helper) so Facet can run with any Bundle ID without needing the exact profile App ID."))
+            }
+
+            if !paths.isEmpty {
+                Section(L("Active Token Paths")) {
+                    ForEach(paths, id: \.self) { p in
+                        Text(p)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+
+            Section {
+                Link(destination: URL(string: "https://github.com/YangJiiii/blobswap")!) {
+                    Label("YangJiiii / blobswap", systemImage: "arrow.up.right.square")
+                }
+            }
+        }
+        .navigationTitle(L("Sandbox Token (blobswap)"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { paths = Hotd0g.activeTokenPaths }
+        .alert(Brand.name, isPresented: Binding(
+            get: { statusMessage != nil },
+            set: { if !$0 { statusMessage = nil } }
+        )) {
+            Button(L("OK")) { statusMessage = nil }
+        } message: {
+            Text(statusMessage ?? "")
+        }
+    }
+
+    private func pasteFromClipboard() {
+        guard let raw = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty else {
+            statusMessage = L("Clipboard is empty.")
+            return
+        }
+        let result = Hotd0g.importTokens(raw)
+        paths = Hotd0g.activeTokenPaths
+        if result.consumed > 0 {
+            statusMessage = L("Token imported and activated.")
+        } else {
+            statusMessage = L("Invalid or expired sandbox token.")
+        }
     }
 }
 
