@@ -315,3 +315,6 @@
 "Export Log" = "匯出日誌";
 "Runtime Environment" = "運行環境";
 "Device Identifier" = "裝置識別符";
+"Verified System" = "已驗證系統";
+"Supported" = "受支援";
+"Unsupported" = "不受支援";

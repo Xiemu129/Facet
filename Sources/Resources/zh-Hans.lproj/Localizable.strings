@@ -315,3 +315,6 @@
 "Export Log" = "导出日志";
 "Runtime Environment" = "运行环境";
 "Device Identifier" = "设备标识符";
+"Verified System" = "已验证系统";
+"Supported" = "受支持";
+"Unsupported" = "不受支持";

@@ -315,3 +315,6 @@
 "Export Log" = "Export Log";
 "Runtime Environment" = "Runtime environment";
 "Device Identifier" = "device identifier";
+"Verified System" = "Verified system";
+"Supported" = "Supported";
+"Unsupported" = "Unsupported";

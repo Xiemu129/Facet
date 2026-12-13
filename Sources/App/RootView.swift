@@ -54,16 +54,28 @@ struct BrandMark: View {
 
 struct HomeView: View {
     @EnvironmentObject private var model: AppModel
+    @ObservedObject private var log = FacetLog.shared
     @State private var export: TemporaryExport?
 
-    /// Device / software info shown in the home log card (not the session log).
+    /// Device / software info plus the signing lines from the session log.
     private var infoText: String {
-        [
+        var lines = [
             "[*] \(Brand.name) v\(Brand.version) (Build \(Brand.build))",
-            "[*] \(L("Runtime Environment")): iOS \(UIDevice.current.systemVersion), \(L("Device Identifier")): \(Self.hardwareModel) (\(Self.osBuild))",
+            "[*] \(L("Runtime Environment")): iOS \(UIDevice.current.systemVersion)",
+            "[*] \(L("Device Identifier")): \(Self.hardwareModel)",
             "[*] \(L("Sandbox Exploit")): hotd0g",
             "[*] \(L("Supported OS")): \(Brand.osRange)",
-        ].joined(separator: "\n")
+            "[*] \(L("Verified System")): \(Self.isSupportedSystem ? L("Supported") : L("Unsupported"))",
+        ]
+        lines += log.lines.filter { $0.localizedCaseInsensitiveContains("signing") }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Whether the current iOS falls in the supported range (16.0 – 27.3).
+    private static var isSupportedSystem: Bool {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        let current = (v.majorVersion, v.minorVersion, v.patchVersion)
+        return current >= (16, 0, 0) && current <= (27, 3, 0)
     }
 
     var body: some View {
