@@ -67,44 +67,78 @@ struct HomeView: View {
             "[*] \(L("Supported OS")): \(Brand.osRange)",
             "[*] \(L("Verified System")): \(Self.isSupportedSystem ? L("Supported") : L("Unsupported"))",
         ]
-        lines += Self.signingLines
-        if log.lines.contains(where: { $0.contains("belongs to another app") }) {
-            lines.append("[*] \(L("Signing Warning")): \(L("The signature application-identifier belongs to another app"))")
-        }
+        lines += log.lines
+            .filter { $0.contains("[hotd0g]") }
+            .suffix(30)
+            .compactMap(Self.translateHotd0g)
         return lines.joined(separator: "\n")
     }
 
-    /// The signing summary parsed into localized [*] lines.
-    private static var signingLines: [String] {
-        var fields: [String: String] = [:]
-        for pair in Hotd0g.signingSummary().split(separator: " ") {
-            let parts = pair.split(separator: "=", maxSplits: 1)
-            if parts.count == 2 { fields[String(parts[0])] = String(parts[1]) }
+    /// One [hotd0g] session-log line as a localized [*] line (signing skipped).
+    private static func translateHotd0g(_ raw: String) -> String? {
+        guard let range = raw.range(of: "[hotd0g] ") else { return nil }
+        let msg = String(raw[range.upperBound...])
+        if msg.hasPrefix("signing:") { return nil }
+        func after(_ prefix: String) -> String? {
+            msg.hasPrefix(prefix) ? String(msg.dropFirst(prefix.count)) : nil
         }
-        guard !fields.isEmpty else { return [] }
-        func yesNo(_ value: String?) -> String {
-            (value == "yes" || value == "YES") ? L("Yes") : L("No")
+        if let rest = after("dlopen ") {
+            let parts = rest.components(separatedBy: " -> ")
+            if parts.count == 2 {
+                return parts[1] == "ok"
+                    ? "[*] \(L("Load")) \(parts[0]): \(L("OK"))"
+                    : "[*] \(L("Load")) \(parts[0]): \(L("Failed")) (\(parts[1]))"
+            }
         }
-        var lines: [String] = []
-        if let siri = fields["siri"] {
-            lines.append("[*] \(L("Siri Entitlement")): \(siri == "present" ? L("Present") : L("Absent"))")
+        if msg.hasPrefix("connect: ready") {
+            return "[*] \(L("Sandbox Connection")): \(L("Ready"))"
         }
-        if let team = fields["team"] {
-            lines.append("[*] \(L("Signing Team")): \(team)")
+        if msg == "!! XPC connection interrupted" {
+            return "[*] XPC \(L("Connection Interrupted"))"
         }
-        if let appid = fields["appid"] {
-            lines.append("[*] \(L("Application Identifier")): \(appid)")
+        if msg == "!! XPC connection invalidated" {
+            return "[*] XPC \(L("Connection Invalidated"))"
         }
-        if fields["bundleMatch"] != nil {
-            lines.append("[*] \(L("Bundle Match")): \(yesNo(fields["bundleMatch"]))")
+        if let rest = after("XPC proxy error: ") {
+            return "[*] XPC \(L("Proxy Error")): \(rest)"
         }
-        if fields["profile"] != nil {
-            lines.append("[*] \(L("Provisioning Profile")): \(fields["profile"] == "yes" ? L("Present") : L("Absent"))")
+        if let rest = after("carrier: ready (") {
+            let bytes = rest.components(separatedBy: " ").first ?? rest
+            return "[*] \(L("Carrier Ready")): \(bytes) \(L("bytes"))"
         }
-        if fields["siriInProfile"] != nil {
-            lines.append("[*] \(L("Siri in Profile")): \(yesNo(fields["siriInProfile"]))")
+        if let rest = after("carrier: bookmark failed (") {
+            return "[*] \(L("Carrier Bookmark Failed")): \(rest)"
         }
-        return lines
+        if let rest = after("carrier: no usable file-provider identifier (") {
+            return "[*] \(L("No Usable File Provider Identifier")): \(rest)"
+        }
+        if let rest = after("inode map: ") {
+            let count = rest.components(separatedBy: " ").first ?? rest
+            return "[*] inode \(L("Map")): \(count) \(L("paths"))"
+        }
+        if let rest = after("grant(bookmark): ") {
+            let target = rest.components(separatedBy: " (handle").first ?? rest
+            return "[*] \(L("Bookmark Grant")): \(target)"
+        }
+        if let rest = after("grant: ") {
+            return "[*] \(L("Granted")): \(rest)"
+        }
+        if msg.hasPrefix("grant(") {
+            return "[*] \(L("Grant")): \(msg.dropFirst(6))"
+        }
+        if let rest = after("read ") {
+            return "[*] \(L("Read")) \(rest.replacingOccurrences(of: " bytes", with: " \(L("bytes"))"))"
+        }
+        if let rest = after("write ") {
+            return "[*] \(L("Write")) \(rest.replacingOccurrences(of: " bytes", with: " \(L("bytes"))"))"
+        }
+        if let rest = after("chflags ") {
+            if rest.contains(" failed: ") {
+                return "[*] \(L("File Flags Failed")) \(rest.replacingOccurrences(of: " failed: ", with: ": "))"
+            }
+            return "[*] \(L("File Flags")) \(rest)"
+        }
+        return "[*] hotd0g: \(msg)"
     }
 
     /// Whether the current iOS falls in the supported range (16.0 – 27.3).
