@@ -303,3 +303,5 @@
 "Device" = "Device";
 "Hardware Model" = "Hardware Model";
 "iOS Version" = "iOS Version";
+"License" = "License";
+"Credits" = "Upstream Projects";
