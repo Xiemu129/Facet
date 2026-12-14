@@ -81,6 +81,7 @@ enum Hotd0g {
     }
 
     static func hasTokenCoverage(for path: String) -> Bool {
+        if isUnsandboxed { return true }
         let target = normalizePath(path)
         tokenLock.lock()
         let roots = consumedRoots
@@ -160,7 +161,18 @@ enum Hotd0g {
         return dict(hd_connect())["ok"] as? Bool == true
     }
 
+    /// True when the binary carries the TrollStore no-sandbox entitlement, so
+    /// every system path is reachable with a plain syscall and hotd0g's XPC
+    /// grant dance is unnecessary. Probed once against a directory no sandboxed
+    /// app can open and no hotd0g token ever covers, so token order can't fool it.
+    static let isUnsandboxed: Bool = {
+        let fd = open("/private/var/mobile/Media", O_RDONLY | O_DIRECTORY)
+        if fd >= 0 { close(fd); return true }
+        return false
+    }()
+
     static func grant(_ path: String) throws {
+        if isUnsandboxed { return }
         if hasTokenCoverage(for: path) { return }
         try check(dict(hd_grant_path(path)))
     }

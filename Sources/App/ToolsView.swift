@@ -39,7 +39,7 @@ struct ToolsView: View {
             ToolEntry(icon: "switch.2",
                       title: L("System Tweaks"),
                       detail: L("Hidden preference toggles"),
-                      destination: AnyView(SpringBoardTool(domains: [.springboard, .globalPreferences], titleKey: "System Tweaks"))),
+                      destination: AnyView(SpringBoardTool(domains: [.springboard, .globalPreferences, .coreAnimation, .pasteboard, .accessibility, .safari], titleKey: "System Tweaks"))),
             ToolEntry(icon: "phone.badge.waveform",
                       title: L("Call Recording Tones"),
                       detail: L("Silence the disclosure beeps"),

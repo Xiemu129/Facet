@@ -19,10 +19,6 @@ struct FacetApp: App {
         Hotd0g.consumeSavedTokens()
     }
 
-    init() {
-        Hotd0g.consumeSavedTokens()
-    }
-
     var body: some Scene {
         WindowGroup {
             RootView()

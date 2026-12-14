@@ -52,7 +52,7 @@ final class ToneStore {
                      resource: "AirBeepStartSilence", ext: "caf", optional: true),
         ToneFileSpec(name: "StopDisclosure.caf",
                      systemPath: "/private/var/mobile/Library/CallServices/Greetings/default/StopDisclosure.caf",
-                     resource: "AirBeepStopSilence", ext: "caf", optional: false),
+                     resource: "AirBeepStopSilence", ext: "caf", optional: true),
     ]
 
     private let inPlaceBackupDir = "/private/var/mobile/Library/CallServices/Greetings/default/.facet-backups"
@@ -127,19 +127,32 @@ final class ToneStore {
 
     // MARK: - Operations
 
+    /// Safely reads a tone file, returning `nil` if absent or replaced with a directory by another tool.
+    private func readToneFile(_ path: String) throws -> Data? {
+        do {
+            return try Hotd0g.readOptional(path)
+        } catch {
+            let ns = error as NSError
+            if ns.domain == NSPOSIXErrorDomain && ns.code == Int(EISDIR) {
+                return nil
+            }
+            if error.localizedDescription.contains("Is a directory") || error.localizedDescription.contains("errno 21") {
+                return nil
+            }
+            throw error
+        }
+    }
+
     private func backupIfNeeded(_ log: (String) -> Void) throws {
         migrateLegacyIfNeeded()
         try Hotd0g.ensureDirectory(inPlaceBackupDir)
         for spec in files {
             let dest = inPlaceBackupDir + "/" + spec.name
             if Hotd0g.fileExists(dest) {
-                if let orig = try? Hotd0g.readOptional(dest) {
-                    try? Hotd0g.writeCreating(dest, orig)
-                }
                 continue
             }
-            guard let data = try Hotd0g.readOptional(spec.systemPath) else {
-                continue // absent (optional tone or not shipped)
+            guard let data = try readToneFile(spec.systemPath) else {
+                continue // absent or replaced with a directory
             }
             try Hotd0g.writeCreating(dest, data)
             log("backed up \(spec.name)")
@@ -150,8 +163,9 @@ final class ToneStore {
         FacetLog.shared.append("[tones] silence requested")
         if isLocked() { throw ToneStoreError.locked }
         try backupIfNeeded(log)
+        var silencedCount = 0
         for spec in files {
-            guard (try Hotd0g.readOptional(spec.systemPath)) != nil else {
+            guard (try readToneFile(spec.systemPath)) != nil else {
                 if spec.optional { continue }
                 throw ToneStoreError.io(spec.name + " " + L("is missing"))
             }
@@ -160,10 +174,14 @@ final class ToneStore {
                 throw ToneStoreError.missingAsset
             }
             try Hotd0g.write(spec.systemPath, silent)
-            if try Hotd0g.readOptional(spec.systemPath) != silent {
+            if try readToneFile(spec.systemPath) != silent {
                 throw ToneStoreError.io(L("verification failed: ") + spec.name)
             }
+            silencedCount += 1
             log("silenced \(spec.name)")
+        }
+        if silencedCount == 0 {
+            throw ToneStoreError.io(L("No modifiable disclosure tone files were found."))
         }
     }
 

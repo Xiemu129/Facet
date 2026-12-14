@@ -482,3 +482,66 @@
 "Remove All Custom Icons & Restore Layout" = "Remove All Custom Icons & Restore Layout";
 "Restore backed-up app badges" = "Restore backed-up app badges";
 "All backups are saved in-place inside the target system directories, so they can still be restored after reinstalling Facet." = "All backups are saved in-place inside the target system directories, so they can still be restored after reinstalling Facet.";
+
+/* Camera Features (verified non-internal customer-build keys) */
+"Camera Features" = "Camera Features";
+"Mute video recording audio" = "Mute video recording audio";
+"Disables audio capture when recording video in Camera." = "Disables audio capture when recording video in Camera.";
+"Alternate Camera UI layout" = "Alternate Camera UI layout";
+"Uses the alternate iPhone layout in Camera." = "Uses the alternate iPhone layout in Camera.";
+"Ultra Wide & Telephoto Night mode" = "Ultra Wide & Telephoto Night mode";
+"Enables Night mode on Ultra Wide and Telephoto lenses on older models." = "Enables Night mode on Ultra Wide and Telephoto lenses on older models.";
+"Cinematic audio mixing" = "Cinematic audio mixing";
+"Enables Cinematic audio capture capability on older models." = "Enables Cinematic audio capture capability on older models.";
+"TrueVideo" = "TrueVideo";
+"Enables TrueVideo capture capability on older models." = "Enables TrueVideo capture capability on older models.";
+"Smart Framing" = "Smart Framing";
+"Enables Center Stage / Smart Framing capability on older models." = "Enables Center Stage / Smart Framing capability on older models.";
+"Auto Smart Framing" = "Auto Smart Framing";
+"Enables automatic Smart Framing adjustment on older models." = "Enables automatic Smart Framing adjustment on older models.";
+"Personal Photographer mode" = "Personal Photographer mode";
+"Enables the iOS 27 Personal Photographer guided capture mode." = "Enables the iOS 27 Personal Photographer guided capture mode.";
+
+/* Display, Clipboard, Accessibility & Extra Camera Retail Switches */
+"Display" = "Display";
+"Clipboard" = "Clipboard";
+"Accessibility" = "Accessibility";
+"External display high refresh rate & VRR" = "External display high refresh rate & VRR";
+"Unlocks high refresh rate and Variable Refresh Rate (VRR) on external USB-C displays." = "Unlocks high refresh rate and Variable Refresh Rate (VRR) on external USB-C displays.";
+"Disable Universal Clipboard only" = "Disable Universal Clipboard only";
+"Stops cross-device clipboard sync while keeping Handoff enabled." = "Stops cross-device clipboard sync while keeping Handoff enabled.";
+"Announce all silent pastes" = "Announce all silent pastes";
+"Forces the top paste banner even for silently allowed background reads." = "Forces the top paste banner even for silently allowed background reads.";
+"Play sound on paste" = "Play sound on paste";
+"Plays a system alert sound whenever an app reads or pastes from the clipboard." = "Plays a system alert sound whenever an app reads or pastes from the clipboard.";
+"Hide Back Tap confirmation banner" = "Hide Back Tap confirmation banner";
+"Suppresses the top notification banner when triggering Back Tap." = "Suppresses the top notification banner when triggering Back Tap.";
+"Music Haptics enhanced percussion" = "Music Haptics enhanced percussion";
+"Boosts drum and percussion tactile feedback in Music Haptics." = "Boosts drum and percussion tactile feedback in Music Haptics.";
+"Music Haptics enhanced vocals" = "Music Haptics enhanced vocals";
+"Boosts vocal tactile feedback in Music Haptics." = "Boosts vocal tactile feedback in Music Haptics.";
+"AssistiveTouch bubble mode" = "AssistiveTouch bubble mode";
+"Enables the floating bubble interaction style for AssistiveTouch." = "Enables the floating bubble interaction style for AssistiveTouch.";
+"Always show lens aperture" = "Always show lens aperture";
+"Keeps the live physical aperture readout visible in the viewfinder." = "Keeps the live physical aperture readout visible in the viewfinder.";
+"Always show focus distance" = "Always show focus distance";
+"Keeps the live manual focus position indicator visible in the viewfinder." = "Keeps the live manual focus position indicator visible in the viewfinder.";
+"Always show Dual Capture PIP indicator" = "Always show Dual Capture PIP indicator";
+"Keeps the front camera PIP status indicator visible in the viewfinder." = "Keeps the front camera PIP status indicator visible in the viewfinder.";
+"Single shot on timer (no 10-burst)" = "Single shot on timer (no 10-burst)";
+"Takes a single photo instead of a 10-photo burst when using the self-timer." = "Takes a single photo instead of a 10-photo burst when using the self-timer.";
+"Preserve all Camera settings" = "Preserve all Camera settings";
+"Remembers all Camera modes, controls, and parameters across launches." = "Remembers all Camera modes, controls, and parameters across launches.";
+"Night starburst mitigation" = "Night starburst mitigation";
+"Reduces bright point-light starburst glare in night photos." = "Reduces bright point-light starburst glare in night photos.";
+"C2PA provenance capture" = "C2PA provenance capture";
+"Embeds tamper-evident C2PA authenticity metadata into captured photos." = "Embeds tamper-evident C2PA authenticity metadata into captured photos.";
+"Orientation guide overlay" = "Orientation guide overlay";
+"Shows the Camera orientation overlay guide." = "Shows the Camera orientation overlay guide.";
+
+/* Safari Retail Switches */
+"Safari" = "Safari";
+"Unlimited Safari tabs" = "Unlimited Safari tabs";
+"Removes Safari’s 500-tab limit." = "Removes Safari’s 500-tab limit.";
+"Safari automatic dark mode for web pages" = "Safari automatic dark mode for web pages";
+"Enables Safari’s built-in automatic dark appearance for light websites (iOS 27+)." = "Enables Safari’s built-in automatic dark appearance for light websites (iOS 27+).";

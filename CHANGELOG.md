@@ -2,6 +2,33 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [0.2.3] - 2026-12-14
+
+### Added
+
+- **iPhone Duo & iPad adaptive display support**: supports full-screen resizing on unfolded inner displays and all orientations without triggering the unadapted compatibility prompt.
+- **Expanded Camera switches** (automatically filtered by device model and iOS version):
+  - Always-on top indicators: live physical lens aperture, manual focus position, and Dual Capture front PIP indicator.
+  - Practical switches: single shot on self-timer (disables 10-photo burst), preserve all Camera settings, night starburst mitigation, C2PA provenance capture, orientation guide overlay, mute video recording audio, and alternate Camera UI layout.
+  - Advanced overrides: Personal Photographer mode (iOS 27+), plus Smart Framing, Cinematic audio mixing, TrueVideo, and Ultra Wide/Telephoto Night mode on older models.
+- **Four new System Tweaks groups** (all with in-place backups and one-tap restore):
+  - **Display**: high refresh rate and Variable Refresh Rate (VRR) on external USB-C displays.
+  - **Safari**: unlimited tabs (removes the 500-tab limit) and built-in automatic dark mode for web pages (iOS 27+).
+  - **Clipboard**: disable Universal Clipboard while keeping Handoff, announce all silent background pastes, and play a sound on paste.
+  - **Accessibility**: hide the Back Tap confirmation banner, enhanced percussion/vocals in Music Haptics, and AssistiveTouch bubble mode.
+
+### Fixed
+
+- Fixed Call Tones silencing failing on iOS 27 devices where `StopDisclosure.caf` is absent or replaced by a directory.
+- Fixed preference backup permission errors when saving System Tweaks or Camera switches on some systems.
+- Fixed "Dual front & rear video" resetting after a force restart.
+
+## [0.2.2] - 2026-12-14
+
+### Fixed
+
+- Since 0.2.0, System Tweaks (and other modules) failed with "Could not obtain access: NSPOSIXErrorDomain 1" — the in-place backup folder is hidden, and FileProvider refuses to grant hidden items; the grant now falls back to the `Library` token, which covers it.
+
 ## [0.2.1] - 2026-12-14
 
 ### Fixed

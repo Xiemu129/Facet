@@ -29,13 +29,44 @@ struct SBTweak: Identifiable {
     var onValue: Any? = nil
     /// Companion boolean keys in the same domain toggled alongside `key`.
     var companionKeys: [String] = []
+    /// Minimum iOS major version required to show this tweak.
+    var minOSMajor: Int? = nil
+    /// Hide on newer iPhone hardware majors that already ship this feature natively
+    /// (e.g. `16` shows on iPhone16,* and older, hides on iPhone17,* / 16 series and newer).
+    var maxIPhoneMajor: Int? = nil
 
     var id: String { key }
 }
 
+private enum DeviceFilter {
+    static let osMajor: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+
+    /// Parses `iPhone18,2` -> `18`; returns `nil` on non-iPhone devices.
+    static let iPhoneMajor: Int? = {
+        var sys = utsname()
+        uname(&sys)
+        let id = withUnsafePointer(to: &sys.machine) {
+            $0.withMemoryRebound(to: CChar.self, capacity: 1) { String(cString: $0) }
+        }
+        guard id.hasPrefix("iPhone") else { return nil }
+        let rest = id.dropFirst("iPhone".count)
+        let digits = rest.prefix { $0.isNumber }
+        return Int(digits)
+    }()
+
+    static func matches(_ tweak: SBTweak) -> Bool {
+        if let minOS = tweak.minOSMajor, osMajor < minOS { return false }
+        if let maxHW = tweak.maxIPhoneMajor, let hw = iPhoneMajor, hw > maxHW { return false }
+        return true
+    }
+}
+
 enum SBCatalog {
     static let groups: [String] = [
-        "Dynamic Island", "Lock Screen", "Power", "Date & Time", "Status Bar", "Camera", "Developer",
+        "Dynamic Island", "Lock Screen", "Power", "Date & Time", "Status Bar",
+        "Display", "Safari", "Clipboard", "Accessibility",
+        "Camera", "Camera Features",
+        "Developer",
     ]
 
     static let tweaks: [SBTweak] = [
@@ -84,7 +115,44 @@ enum SBCatalog {
         SBTweak(key: "SBDisableClockIconSecondsHand", domain: .globalPreferences, group: "Status Bar",
                 titleKey: "Freeze the Clock icon second hand",
                 detailKey: "Stops the live second hand on the Clock app icon."),
-        // Camera (verified customer-build preferences in com.apple.camera.plist)
+        // Display (verified non-internal QuartzCore preference)
+        SBTweak(key: "CAEnableExternalHighRefreshRateAndVRR", domain: .coreAnimation, group: "Display",
+                titleKey: "External display high refresh rate & VRR",
+                detailKey: "Unlocks high refresh rate and Variable Refresh Rate (VRR) on external USB-C displays."),
+        // Safari (verified non-internal MobileSafari / SafariShared preferences)
+        SBTweak(key: "DebugUnlimitedTabsEnabled", domain: .safari, group: "Safari",
+                titleKey: "Unlimited Safari tabs",
+                detailKey: "Removes Safari’s 500-tab limit."),
+        SBTweak(key: "WBSAutoDarkModeEnabled", domain: .safari, group: "Safari",
+                titleKey: "Safari automatic dark mode for web pages",
+                detailKey: "Enables Safari’s built-in automatic dark appearance for light websites (iOS 27+).",
+                minOSMajor: 27),
+        // Clipboard (verified non-internal pasted preferences)
+        SBTweak(key: "UseContinuity", domain: .pasteboard, group: "Clipboard",
+                titleKey: "Disable Universal Clipboard only",
+                detailKey: "Stops cross-device clipboard sync while keeping Handoff enabled.",
+                onValue: false),
+        SBTweak(key: "AnnounceAllPastes", domain: .pasteboard, group: "Clipboard",
+                titleKey: "Announce all silent pastes",
+                detailKey: "Forces the top paste banner even for silently allowed background reads."),
+        SBTweak(key: "PlaySoundOnPaste", domain: .pasteboard, group: "Clipboard",
+                titleKey: "Play sound on paste",
+                detailKey: "Plays a system alert sound whenever an app reads or pastes from the clipboard."),
+        // Accessibility & Haptics (verified non-internal AccessibilityUtilities preferences)
+        SBTweak(key: "AXSBackTapConfirmationBannerEnabled", domain: .accessibility, group: "Accessibility",
+                titleKey: "Hide Back Tap confirmation banner",
+                detailKey: "Suppresses the top notification banner when triggering Back Tap.",
+                onValue: false),
+        SBTweak(key: "AXSHapticMusicEnhancedPercussion", domain: .accessibility, group: "Accessibility",
+                titleKey: "Music Haptics enhanced percussion",
+                detailKey: "Boosts drum and percussion tactile feedback in Music Haptics."),
+        SBTweak(key: "AXSHapticMusicEnhancedVocals", domain: .accessibility, group: "Accessibility",
+                titleKey: "Music Haptics enhanced vocals",
+                detailKey: "Boosts vocal tactile feedback in Music Haptics."),
+        SBTweak(key: "AXSAssistiveTouchBubbleModeEnabled", domain: .accessibility, group: "Accessibility",
+                titleKey: "AssistiveTouch bubble mode",
+                detailKey: "Enables the floating bubble interaction style for AssistiveTouch."),
+        // Camera (verified retail-off preferences in com.apple.camera.plist)
         SBTweak(key: "CAMUserPreferenceEnableHistogram", domain: .camera, group: "Camera",
                 titleKey: "Live histogram",
                 detailKey: "Shows a real-time luminance/color histogram in the Camera viewfinder.",
@@ -102,9 +170,76 @@ enum SBCatalog {
         SBTweak(key: "CAMUserPreferenceAlwaysShowWhiteBalanceIndicator", domain: .camera, group: "Camera",
                 titleKey: "Always show white balance",
                 detailKey: "Keeps the live white balance visible in the viewfinder."),
-        SBTweak(key: "CAMUserPreferenceEnableFrontRearSimultaneousVideo", domain: .camera, group: "Camera",
+        SBTweak(key: "CAMUserPreferenceAlwaysShowLensApertureIndicator", domain: .camera, group: "Camera",
+                titleKey: "Always show lens aperture",
+                detailKey: "Keeps the live physical aperture readout visible in the viewfinder."),
+        SBTweak(key: "CAMUserPreferenceAlwaysShowLensPositionIndicator", domain: .camera, group: "Camera",
+                titleKey: "Always show focus distance",
+                detailKey: "Keeps the live manual focus position indicator visible in the viewfinder."),
+        SBTweak(key: "CAMUserPreferenceAlwaysShowFrontPIPIndicator", domain: .camera, group: "Camera",
+                titleKey: "Always show Dual Capture PIP indicator",
+                detailKey: "Keeps the front camera PIP status indicator visible in the viewfinder."),
+        SBTweak(key: "CAMUserPreferenceDisableBurstFromTimer", domain: .camera, group: "Camera",
+                titleKey: "Single shot on timer (no 10-burst)",
+                detailKey: "Takes a single photo instead of a 10-photo burst when using the self-timer."),
+        SBTweak(key: "CAMUserPreferencePreserveAllSettings", domain: .camera, group: "Camera",
+                titleKey: "Preserve all Camera settings",
+                detailKey: "Remembers all Camera modes, controls, and parameters across launches."),
+        SBTweak(key: "CAMUserPreferenceStarburstMitigation", domain: .camera, group: "Camera",
+                titleKey: "Night starburst mitigation",
+                detailKey: "Reduces bright point-light starburst glare in night photos."),
+        SBTweak(key: "CAMUserPreferenceProvenanceCaptureEnabled", domain: .camera, group: "Camera",
+                titleKey: "C2PA provenance capture",
+                detailKey: "Embeds tamper-evident C2PA authenticity metadata into captured photos."),
+        SBTweak(key: "CAMUserPreferenceSolCamShowOrientationOverlay", domain: .camera, group: "Camera",
+                titleKey: "Orientation guide overlay",
+                detailKey: "Shows the Camera orientation overlay guide."),
+        SBTweak(key: "CAMFeatureDevelopmentDisableAudio", domain: .camera, group: "Camera",
+                titleKey: "Mute video recording audio",
+                detailKey: "Disables audio capture when recording video in Camera."),
+        SBTweak(key: "CAMFeatureDevelopmentUsePhoneAltLayout", domain: .camera, group: "Camera",
+                titleKey: "Alternate Camera UI layout",
+                detailKey: "Uses the alternate iPhone layout in Camera."),
+        SBTweak(key: "CAMFeatureDevelopmentFrontRearSimultaneousVideo", domain: .camera, group: "Camera",
                 titleKey: "Dual front & rear video",
-                detailKey: "Enables simultaneous front and rear video recording in Camera."),
+                detailKey: "Enables simultaneous front and rear video recording in Camera.",
+                companionKeys: [
+                    "CAMUserPreferenceEnableFrontRearSimultaneousVideo",
+                    "CAMUserPreferencePreserveFrontRearSimultaneousVideoEnabled",
+                ]),
+
+        // Camera Features (auto-hidden on devices/OS versions that already ship or lack them)
+        SBTweak(key: "CAMFeatureDevelopmentAllowSuperWideTeleNightMode", domain: .camera, group: "Camera Features",
+                titleKey: "Ultra Wide & Telephoto Night mode",
+                detailKey: "Enables Night mode on Ultra Wide and Telephoto lenses on older models.",
+                maxIPhoneMajor: 12),
+        SBTweak(key: "CAMFeatureDevelopmentAllowCinematicAudio", domain: .camera, group: "Camera Features",
+                titleKey: "Cinematic audio mixing",
+                detailKey: "Enables Cinematic audio capture capability on older models.",
+                maxIPhoneMajor: 16),
+        SBTweak(key: "CAMFeatureDevelopmentAllowTrueVideo", domain: .camera, group: "Camera Features",
+                titleKey: "TrueVideo",
+                detailKey: "Enables TrueVideo capture capability on older models.",
+                maxIPhoneMajor: 16),
+        SBTweak(key: "CAMFeatureDevelopmentAllowSmartFraming", domain: .camera, group: "Camera Features",
+                titleKey: "Smart Framing",
+                detailKey: "Enables Center Stage / Smart Framing capability on older models.",
+                minOSMajor: 26,
+                maxIPhoneMajor: 17),
+        SBTweak(key: "CAMFeatureDevelopmentAllowAutoSmartFraming", domain: .camera, group: "Camera Features",
+                titleKey: "Auto Smart Framing",
+                detailKey: "Enables automatic Smart Framing adjustment on older models.",
+                minOSMajor: 26,
+                maxIPhoneMajor: 17),
+        SBTweak(key: "CAMFeatureDevelopmentPersonalPhotographerSupported", domain: .camera, group: "Camera Features",
+                titleKey: "Personal Photographer mode",
+                detailKey: "Enables the iOS 27 Personal Photographer guided capture mode.",
+                onValue: 1,
+                companionKeys: [
+                    "CAMFeatureDevelopmentPersonalPhotographerInVideoModeSupported",
+                    "CAMFeatureDevelopmentAlwaysShowPersonalPhotographerCaptureButton",
+                ],
+                minOSMajor: 27),
         // Developer
         SBTweak(key: "MetalForceHudEnabled", domain: .globalPreferences, group: "Developer",
                 titleKey: "Metal performance HUD",
@@ -123,7 +258,8 @@ enum SBCatalog {
     }
 
     static var availableTweaks: [SBTweak] {
-        springboardDomainWritable ? tweaks : tweaks.filter { $0.domain != .springboard }
+        let base = springboardDomainWritable ? tweaks : tweaks.filter { $0.domain != .springboard }
+        return base.filter { DeviceFilter.matches($0) }
     }
 
     static var availableGroups: [String] {
@@ -194,7 +330,11 @@ final class SpringBoardModel: ObservableObject {
             for domain in activeDomains {
                 let dict = store.dictionary(for: domain)
                 for tweak in SBCatalog.tweaks(for: domain) {
-                    if tweak.onValue != nil {
+                    if let expectedBool = tweak.onValue as? Bool {
+                        result[tweak.key] = (dict[tweak.key] as? Bool) == expectedBool
+                    } else if tweak.onValue is Int {
+                        result[tweak.key] = ((dict[tweak.key] as? Int) ?? 0) != 0
+                    } else if tweak.onValue != nil {
                         result[tweak.key] = dict[tweak.key] != nil
                     } else {
                         result[tweak.key] = (dict[tweak.key] as? Bool) ?? false
