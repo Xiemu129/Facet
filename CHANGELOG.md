@@ -2,6 +2,36 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [0.2.1] - 2026-12-14
+
+### Fixed
+
+- Severe lag / second-generation freeze in the AI Home Organizer — streaming updates are throttled to ~10fps, the plan preview layout is computed once and cached, the message list is lazy, and the miniature page cards skip redraw when unchanged.
+- Connecting to a self-hosted / plain-HTTP (`http://…`) AI endpoint was blocked by App Transport Security — added an ATS exception to allow non-HTTPS endpoints.
+
+## [0.2.0] - 2026-12-14
+
+### Added
+
+- **AI Home Organizer**: reads and writes the Home Screen layout directly via `hotd0g` — no pairing, no computer, no VPN tunnel — and applies via a NeoSpring refresh.
+  - Conversational organizing over any OpenAI-compatible endpoint (SSE streaming; works with DeepSeek / OpenAI / OpenRouter / Gemini, etc.) with a customizable style prompt; live reasoning display with a "Thinking Ns / Thought for Ns" timer, collapsed by default and expandable to the full chain.
+  - Composer uses native iOS 26 Liquid Glass (interactive), expands to a large editor on focus, switches models from a picker, attaches reference images (vision models), and the send button becomes a stop button while generating.
+  - Preview before applying: the chat renders a miniature of the resulting layout plus each folder's contents; nothing is written until you confirm.
+  - When a request can't be met or has several approaches, the AI asks back and offers tappable options (or type your own).
+  - Compact the layout to a target page count: folders, loose apps, and widgets are repacked across the grid, so the page count follows the content.
+  - API-free local actions: sort by name (A–Z / Z–A), dissolve folders on selected pages, multiple layout snapshots with one-tap restore.
+  - Before writing, it verifies app and widget conservation and a valid layout structure, backs up in place, and keeps the Dock untouched; any failed check aborts without writing.
+- **In-place backups**: Wallet card face, custom icons, badges, status bar, system tweaks, and call tones now store backups in their system directories, so they're still recognized and restorable after reinstalling Facet.
+
+### Changed
+
+- Home tools are sorted by rendered title width, shortest to longest.
+
+### Fixed
+
+- On devices without iCloud Drive enabled, `hotd0g` couldn't obtain its carrier and failed — it now falls back to the app's own container, so everything works without iCloud Drive.
+- Custom Icons: removing a WebClip on restore failed ("no access") — deletion now goes through `hotd0g` instead of the unprivileged file API.
+
 ## [0.1.10] - 2026-12-13
 
 ### Added

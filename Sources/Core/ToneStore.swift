@@ -55,15 +55,46 @@ final class ToneStore {
                      resource: "AirBeepStopSilence", ext: "caf", optional: false),
     ]
 
-    private var backupDir: URL {
+    private let inPlaceBackupDir = "/private/var/mobile/Library/CallServices/Greetings/default/.facet-backups"
+
+    private var legacyBackupDir: URL {
         fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Facet/ToneBackups", isDirectory: true)
+    }
+
+    private func migrateLegacyIfNeeded() {
+        guard fm.fileExists(atPath: legacyBackupDir.path) else { return }
+        var movedAll = true
+        for spec in files {
+            let legacyFile = legacyBackupDir.appendingPathComponent(spec.name)
+            guard fm.fileExists(atPath: legacyFile.path),
+                  let data = try? Data(contentsOf: legacyFile) else { continue }
+            let dest = inPlaceBackupDir + "/" + spec.name
+            if !Hotd0g.fileExists(dest) {
+                try? Hotd0g.ensureDirectory(inPlaceBackupDir)
+                try? Hotd0g.writeCreating(dest, data)
+            }
+            if Hotd0g.fileExists(dest) {
+                try? fm.removeItem(at: legacyFile)
+            } else {
+                movedAll = false
+            }
+        }
+        if movedAll {
+            try? fm.removeItem(at: legacyBackupDir)
+        }
     }
 
     // MARK: - State
 
     var hasBackup: Bool {
-        files.contains { !$0.optional && fm.fileExists(atPath: backupDir.appendingPathComponent($0.name).path) }
+        migrateLegacyIfNeeded()
+        return files.contains { !$0.optional && Hotd0g.fileExists(inPlaceBackupDir + "/" + $0.name) }
+    }
+
+    var backupDate: Date? {
+        migrateLegacyIfNeeded()
+        return files.compactMap { Hotd0g.modificationDate(inPlaceBackupDir + "/" + $0.name) }.max()
     }
 
     private func silentData(_ spec: ToneFileSpec) -> Data? {
@@ -97,14 +128,20 @@ final class ToneStore {
     // MARK: - Operations
 
     private func backupIfNeeded(_ log: (String) -> Void) throws {
-        try fm.createDirectory(at: backupDir, withIntermediateDirectories: true)
+        migrateLegacyIfNeeded()
+        try Hotd0g.ensureDirectory(inPlaceBackupDir)
         for spec in files {
-            let dest = backupDir.appendingPathComponent(spec.name)
-            if fm.fileExists(atPath: dest.path) { continue }
+            let dest = inPlaceBackupDir + "/" + spec.name
+            if Hotd0g.fileExists(dest) {
+                if let orig = try? Hotd0g.readOptional(dest) {
+                    try? Hotd0g.writeCreating(dest, orig)
+                }
+                continue
+            }
             guard let data = try Hotd0g.readOptional(spec.systemPath) else {
                 continue // absent (optional tone or not shipped)
             }
-            try data.write(to: dest, options: .atomic)
+            try Hotd0g.writeCreating(dest, data)
             log("backed up \(spec.name)")
         }
     }
@@ -133,13 +170,14 @@ final class ToneStore {
     func restore(log: (String) -> Void) throws {
         FacetLog.shared.append("[tones] restore requested")
         if isLocked() { throw ToneStoreError.locked }
+        migrateLegacyIfNeeded()
         // Check every available original before starting a potentially partial restore.
         var originals: [(ToneFileSpec, Data)] = []
         var missing: [String] = []
         for spec in files {
-            let src = backupDir.appendingPathComponent(spec.name)
-            guard let data = try StoredFile.readIfPresent(src), !data.isEmpty else {
-                if !spec.optional || fm.fileExists(atPath: src.path) {
+            let src = inPlaceBackupDir + "/" + spec.name
+            guard let data = try Hotd0g.readOptional(src), !data.isEmpty else {
+                if !spec.optional || Hotd0g.fileExists(src) {
                     missing.append(spec.name)
                 }
                 continue
@@ -194,6 +232,7 @@ final class ToneModel: ObservableObject {
 
     var accessMethod: String { ToneStore.shared.accessMethod }
     var hasBackup: Bool { ToneStore.shared.hasBackup }
+    var backupDate: Date? { ToneStore.shared.backupDate }
 
     func refresh() async {
         guard !busy else { return }
@@ -210,7 +249,7 @@ final class ToneModel: ObservableObject {
         let collector = LineCollector(tag: "tones")
         let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
             do { try body { collector.add($0) }; return .success(()) }
-            catch { collector.add("❌ \(error.localizedDescription)"); return .failure(error) }
+            catch { collector.add("[Err] \(error.localizedDescription)"); return .failure(error) }
         }.value
         busy = false
         log = collector.snapshot
