@@ -15,12 +15,15 @@
 		162D4DD89C11AAA36D479027 /* TemporaryExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5CE4760FCE12B3150EE74BE /* TemporaryExport.swift */; };
 		18D14991A74833E2DBD49B8C /* Hotd0g.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E22F74BC6AD00DF4280A611 /* Hotd0g.swift */; };
 		1AD14646B3806056D6BE25FD /* StoredFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A901B6C8D5B4A624211500AA /* StoredFile.swift */; };
+		1F8C3A18251305F2B4047F62 /* HomeOrganizerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D031D140874981A3633F3C6 /* HomeOrganizerStore.swift */; };
 		296489728F3CF7592698760E /* StatusBar.m in Sources */ = {isa = PBXBuildFile; fileRef = DE98B3D6F973884B75323BBF /* StatusBar.m */; };
 		2E85C5362314676F4E50A8EA /* StatusBarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B5B91F013C23DF0B021F21 /* StatusBarStore.swift */; };
+		32609F7819E78F688518EC9A /* HomeOrganizerTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 880676EBC374BDC3F1233565 /* HomeOrganizerTool.swift */; };
 		33546FB8B2B8CF3537C2B38B /* BadgeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2C9C63BEF70B3C9C2B8B5B6 /* BadgeIntents.swift */; };
 		33EE1D91A4B2B9490B9C60F1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5D1894754A3B4CBF02899246 /* Assets.xcassets */; };
 		34D92301E3EF6DE94E965D67 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22685379EE3C1188ED09086D /* WelcomeView.swift */; };
 		38862545F6FE4E991CF95FE9 /* WalletCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 066D2BAFFD09E14B51B6593B /* WalletCard.swift */; };
+		3916EE7BC71CA1BF364E1E81 /* LiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEC2057C991CB98B0D90EFBF /* LiquidGlass.swift */; };
 		3A633A6B014CB26E4E391C1B /* AirBeepStartSilence.caf in Resources */ = {isa = PBXBuildFile; fileRef = 81CB7F68C0C94CA9DEEEE32B /* AirBeepStartSilence.caf */; };
 		43345A762779060650005602 /* NeoSpringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B796EC12462A1529BB2971AB /* NeoSpringView.swift */; };
 		45540203A2D3DC2800186958 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B5659DD4E202DD2B130BCFA /* Brand.swift */; };
@@ -106,9 +109,11 @@
 		7B6F39FD2ADF01F158159CAE /* CardFace-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "CardFace-Bridging-Header.h"; sourceTree = "<group>"; };
 		81CB7F68C0C94CA9DEEEE32B /* AirBeepStartSilence.caf */ = {isa = PBXFileReference; path = AirBeepStartSilence.caf; sourceTree = "<group>"; };
 		85882C1A422962AF8084EAA6 /* AirBeepStopSilence.caf */ = {isa = PBXFileReference; path = AirBeepStopSilence.caf; sourceTree = "<group>"; };
+		880676EBC374BDC3F1233565 /* HomeOrganizerTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeOrganizerTool.swift; sourceTree = "<group>"; };
 		8AC828EF10D52AC211E3E3E9 /* AirBeepStartSilence.m4a */ = {isa = PBXFileReference; path = AirBeepStartSilence.m4a; sourceTree = "<group>"; };
 		901F6A907D613DE16D9E2276 /* WalletCardTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletCardTool.swift; sourceTree = "<group>"; };
 		973EC022838148FEC7718A70 /* Facet.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Facet.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9D031D140874981A3633F3C6 /* HomeOrganizerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeOrganizerStore.swift; sourceTree = "<group>"; };
 		A30A753F0E7AD6D984F0188B /* FacetWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FacetWidgets.swift; sourceTree = "<group>"; };
 		A901B6C8D5B4A624211500AA /* StoredFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredFile.swift; sourceTree = "<group>"; };
 		AA7B13505F2F47952CFA13D2 /* CardStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardStore.swift; sourceTree = "<group>"; };
@@ -128,6 +133,7 @@
 		EDA542404A4473E908506A27 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		F1FAB3559AB916A55DA21977 /* CardFaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardFaceApp.swift; sourceTree = "<group>"; };
 		FD64E5DA07FA84543F797548 /* Hotd0gShim.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Hotd0gShim.h; sourceTree = "<group>"; };
+		FEC2057C991CB98B0D90EFBF /* LiquidGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlass.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -137,6 +143,7 @@
 				BBC6DEDF41D7034576A47D41 /* BadgeStore.swift */,
 				5478B82F918AB1F337BF7729 /* BinaryPlist.swift */,
 				AA7B13505F2F47952CFA13D2 /* CardStore.swift */,
+				9D031D140874981A3633F3C6 /* HomeOrganizerStore.swift */,
 				1E22F74BC6AD00DF4280A611 /* Hotd0g.swift */,
 				3563C1EE5E564BFBB502268E /* IconThemeStore.swift */,
 				1BD7E05733642CF9D53C6AAC /* PlistStore.swift */,
@@ -207,7 +214,9 @@
 				4D6B54F427BF859E4B484AD7 /* CallToneTool.swift */,
 				F1FAB3559AB916A55DA21977 /* CardFaceApp.swift */,
 				0EAE9425FC10390CBDDA72A4 /* FacetLog.swift */,
+				880676EBC374BDC3F1233565 /* HomeOrganizerTool.swift */,
 				11A4351731107830CE5A1F05 /* IconThemeTool.swift */,
+				FEC2057C991CB98B0D90EFBF /* LiquidGlass.swift */,
 				B796EC12462A1529BB2971AB /* NeoSpringView.swift */,
 				C9D4428F6890FF02E2A89F88 /* RootView.swift */,
 				D624DD5F6D8E7691A16B7DEC /* SpringBoardTool.swift */,
@@ -376,10 +385,13 @@
 				F4B253B0E1F392BE017EE6C8 /* CardFaceApp.swift in Sources */,
 				0D224F802EA00510E5B62A29 /* CardStore.swift in Sources */,
 				FBCE17F9C8789A9E5C362F75 /* FacetLog.swift in Sources */,
+				1F8C3A18251305F2B4047F62 /* HomeOrganizerStore.swift in Sources */,
+				32609F7819E78F688518EC9A /* HomeOrganizerTool.swift in Sources */,
 				18D14991A74833E2DBD49B8C /* Hotd0g.swift in Sources */,
 				BAC798C3B1DCEBF18E65975D /* Hotd0gShim.m in Sources */,
 				150A0666401C24DA131ED700 /* IconThemeStore.swift in Sources */,
 				617FA485030F4D94CC33649E /* IconThemeTool.swift in Sources */,
+				3916EE7BC71CA1BF364E1E81 /* LiquidGlass.swift in Sources */,
 				43345A762779060650005602 /* NeoSpringView.swift in Sources */,
 				B7881E8E635E897D1D715D1A /* PlistStore.swift in Sources */,
 				5BDABB6123F82D589814D421 /* RootView.swift in Sources */,
@@ -526,7 +538,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 0.1.10;
+				MARKETING_VERSION = 0.2.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -641,7 +653,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 0.1.10;
+				MARKETING_VERSION = 0.2.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -175,6 +175,10 @@ final class SpringBoardModel: ObservableObject {
         domains.contains { PlistStore.shared.hasBackup($0) }
     }
 
+    func backupDate(for domains: Set<PlistDomain>) -> Date? {
+        domains.compactMap { PlistStore.shared.backupDate($0) }.max()
+    }
+
     var dirty: Bool { state != baseline }
 
     func isDirty(for domains: Set<PlistDomain>) -> Bool {
@@ -244,7 +248,7 @@ final class SpringBoardModel: ObservableObject {
                 }
                 return .success(usedFallback)
             } catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value
@@ -286,7 +290,7 @@ final class SpringBoardModel: ObservableObject {
                 }
                 return .success(usedFallback)
             } catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value

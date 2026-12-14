@@ -44,14 +44,47 @@ final class CardStore {
     private var documents: URL {
         fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
-    private var baseDirectory: URL {
+    private var legacyBaseDirectory: URL {
         documents.appendingPathComponent("CardFace", isDirectory: true)
+    }
+    private var baseDirectory: URL {
+        if let root = cardsRoot {
+            return URL(fileURLWithPath: root, isDirectory: true)
+                .appendingPathComponent(".facet-backups", isDirectory: true)
+        }
+        return legacyBaseDirectory
     }
     private var backupsDirectory: URL {
         baseDirectory.appendingPathComponent("Backups", isDirectory: true)
     }
     private var indexURL: URL {
         baseDirectory.appendingPathComponent("applied.json")
+    }
+
+    private func migrateLegacyBackupsIfNeeded(to root: String) {
+        let destBase = URL(fileURLWithPath: root, isDirectory: true)
+            .appendingPathComponent(".facet-backups", isDirectory: true)
+        let destBackups = destBase.appendingPathComponent("Backups", isDirectory: true)
+        let legacyBackups = legacyBaseDirectory.appendingPathComponent("Backups", isDirectory: true)
+        if fm.fileExists(atPath: legacyBackups.path),
+           let items = try? fm.contentsOfDirectory(at: legacyBackups, includingPropertiesForKeys: nil),
+           !items.isEmpty {
+            try? Hotd0g.ensureDirectory(destBackups.path)
+            for item in items {
+                let target = destBackups.appendingPathComponent(item.lastPathComponent, isDirectory: true)
+                if !fm.fileExists(atPath: target.path) {
+                    try? fm.copyItem(at: item, to: target)
+                }
+            }
+            try? fm.removeItem(at: legacyBackups)
+        }
+        let legacyIndex = legacyBaseDirectory.appendingPathComponent("applied.json")
+        let destIndex = destBase.appendingPathComponent("applied.json")
+        if fm.fileExists(atPath: legacyIndex.path) && !fm.fileExists(atPath: destIndex.path) {
+            try? Hotd0g.ensureDirectory(destBase.path)
+            try? fm.copyItem(at: legacyIndex, to: destIndex)
+            try? fm.removeItem(at: legacyIndex)
+        }
     }
 
     // MARK: - 租约
@@ -83,6 +116,7 @@ final class CardStore {
             cardsRoot = root
             passesRoot = (root as NSString).deletingLastPathComponent
             accessMethod = "hotd0g · AirBeep shim"
+            migrateLegacyBackupsIfNeeded(to: root)
             FacetLog.shared.append("[wallet] grant \(root) via \(accessMethod)")
             return root
         }
@@ -263,13 +297,16 @@ final class CardStore {
     // MARK: - 备份
 
     func backups() -> [BackupEntry] {
-        guard let dirs = try? fm.contentsOfDirectory(at: backupsDirectory, includingPropertiesForKeys: nil) else {
+        _ = try? acquire()
+        let basePath = backupsDirectory.path
+        let names = Hotd0g.listDirectory(basePath)
+        guard !names.isEmpty else {
             return []
         }
         var out: [BackupEntry] = []
-        for dir in dirs {
-            let manifestURL = dir.appendingPathComponent("manifest.json")
-            guard let data = try? Data(contentsOf: manifestURL),
+        for name in names {
+            let manifestPath = basePath + "/" + name + "/manifest.json"
+            guard let data = (try? Hotd0g.readOptional(manifestPath)) ?? nil,
                   let manifest = try? JSONDecoder().decode(BackupManifest.self, from: data) else { continue }
             out.append(BackupEntry(id: manifest.id,
                                    cardID: manifest.cardID,
@@ -363,7 +400,8 @@ final class CardStore {
     }
 
     func deleteBackup(backupID: String) {
-        try? fm.removeItem(at: backupsDirectory.appendingPathComponent(backupID, isDirectory: true))
+        _ = try? acquire()
+        Hotd0g.removeDirectoryRecursive(backupsDirectory.appendingPathComponent(backupID, isDirectory: true).path)
     }
 
     // MARK: - 诊断

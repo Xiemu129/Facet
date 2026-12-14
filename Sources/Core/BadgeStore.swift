@@ -29,6 +29,11 @@ struct AppBadgeItem: Identifiable, Hashable {
     var id: String { bundleID }
 }
 
+struct BadgeBackupSnapshot: Codable {
+    let createdAt: Date
+    let badges: [String: String]
+}
+
 final class BadgeStore {
     static let shared = BadgeStore()
 
@@ -37,17 +42,16 @@ final class BadgeStore {
     private let dbPath = "/private/var/mobile/Library/FrontBoard/applicationState.db"
     private let badgeKey = "SBApplicationBadgeKey"
 
-    private var backupDir: URL {
-        fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Facet/Badges/Backups", isDirectory: true)
-    }
-
-    private var dbBackupURL: URL {
-        backupDir.appendingPathComponent("applicationState.db")
-    }
+    private let inPlaceBackupDir = "/private/var/mobile/Library/FrontBoard/.facet-backups"
+    private var snapshotPath: String { inPlaceBackupDir + "/badges-backup.json" }
 
     var hasBackup: Bool {
-        fm.fileExists(atPath: dbBackupURL.path)
+        Hotd0g.fileExists(snapshotPath)
+    }
+
+    func loadBackupSnapshot() -> BadgeBackupSnapshot? {
+        guard let data = (try? Hotd0g.readOptional(snapshotPath)) ?? nil else { return nil }
+        return try? JSONDecoder().decode(BadgeBackupSnapshot.self, from: data)
     }
 
     private func ensureAccess(log: @escaping (String) -> Void) throws {
@@ -63,12 +67,44 @@ final class BadgeStore {
         }
     }
 
-    private func backupIfNeeded(log: @escaping (String) -> Void) {
-        guard !hasBackup else { return }
-        try? fm.createDirectory(at: backupDir, withIntermediateDirectories: true)
-        if let data = try? Data(contentsOf: URL(fileURLWithPath: dbPath)) {
-            try? data.write(to: dbBackupURL, options: .atomic)
-            log("backed up applicationState.db (\(data.count) bytes)")
+    private func readRawBadges(from db: OpaquePointer) -> [String: String] {
+        var badges: [String: String] = [:]
+        let badgeSQL = """
+            SELECT a.application_identifier, kvs.value
+            FROM kvs
+            JOIN application_identifier_tab a ON kvs.application_identifier = a.id
+            JOIN key_tab k ON kvs.key = k.id
+            WHERE k.key = ?
+            """
+        var stmt: OpaquePointer?
+        if sqlite3_prepare_v2(db, badgeSQL, -1, &stmt, nil) == SQLITE_OK, let stmt {
+            defer { sqlite3_finalize(stmt) }
+            sqlite3_bind_text(stmt, 1, (badgeKey as NSString).utf8String, -1, nil)
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                guard let cstr = sqlite3_column_text(stmt, 0) else { continue }
+                let bid = String(cString: cstr)
+                let val = decodeBadgeColumn(stmt, index: 1)
+                if !val.isEmpty {
+                    badges[bid] = val
+                }
+            }
+        }
+        return badges
+    }
+
+    private func saveOperationBackup(log: @escaping (String) -> Void) {
+        guard let db = try? openDB(readWrite: false) else { return }
+        let current = readRawBadges(from: db)
+        sqlite3_close(db)
+        // Do not overwrite an existing non-empty backup with an empty state
+        if current.isEmpty, let existing = loadBackupSnapshot(), !existing.badges.isEmpty {
+            return
+        }
+        let snap = BadgeBackupSnapshot(createdAt: Date(), badges: current)
+        if let data = try? JSONEncoder().encode(snap) {
+            try? Hotd0g.ensureDirectory(inPlaceBackupDir)
+            try? Hotd0g.writeCreating(snapshotPath, data)
+            log("backed up \(current.count) badge(s) in-place")
         }
     }
 
@@ -193,8 +229,11 @@ final class BadgeStore {
 
     func setBadge(_ value: String, for bundleID: String, log: @escaping (String) -> Void) throws {
         try ensureAccess(log: log)
-        backupIfNeeded(log: log)
+        saveOperationBackup(log: log)
+        try writeBadgeInternal(value, for: bundleID, log: log)
+    }
 
+    private func writeBadgeInternal(_ value: String, for bundleID: String, log: @escaping (String) -> Void) throws {
         let db = try openDB(readWrite: true)
         defer {
             sqlite3_exec(db, "PRAGMA wal_checkpoint(PASSIVE);", nil, nil, nil)
@@ -267,8 +306,11 @@ final class BadgeStore {
 
     func clearAllBadges(log: @escaping (String) -> Void) throws {
         try ensureAccess(log: log)
-        backupIfNeeded(log: log)
+        saveOperationBackup(log: log)
+        try clearAllBadgesInternal(log: log)
+    }
 
+    private func clearAllBadgesInternal(log: @escaping (String) -> Void) throws {
         let db = try openDB(readWrite: true)
         defer {
             sqlite3_exec(db, "PRAGMA wal_checkpoint(PASSIVE);", nil, nil, nil)
@@ -286,6 +328,19 @@ final class BadgeStore {
             throw BadgeError.sqlite(String(cString: sqlite3_errmsg(db)))
         }
         log("cleared all app badges")
+    }
+
+    func restoreBackup(log: @escaping (String) -> Void) throws {
+        try ensureAccess(log: log)
+        guard let snap = loadBackupSnapshot() else {
+            throw BadgeError.access(L("No badge backup found."))
+        }
+        try clearAllBadgesInternal(log: log)
+        for (bid, val) in snap.badges {
+            try writeBadgeInternal(val, for: bid, log: log)
+        }
+        try? Hotd0g.remove(snapshotPath)
+        log("restored \(snap.badges.count) badge(s)")
     }
 
     private func execBind1(_ db: OpaquePointer, sql: String, text: String) throws {
@@ -321,6 +376,37 @@ final class BadgeModel: ObservableObject {
     @Published var suggestRespring = false
     @Published var loaded = false
 
+    var hasBackup: Bool { BadgeStore.shared.hasBackup }
+    var backupSnapshot: BadgeBackupSnapshot? { BadgeStore.shared.loadBackupSnapshot() }
+
+    func restoreBackup() async {
+        guard !busy else { return }
+        busy = true
+        busyTitle = L("Restoring…")
+        let collector = LineCollector(tag: "badges")
+        let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
+            do {
+                try BadgeStore.shared.restoreBackup { collector.add($0) }
+                return .success(())
+            } catch {
+                collector.add("[Err] \(error.localizedDescription)")
+                return .failure(error)
+            }
+        }.value
+        busy = false
+        log = collector.snapshot
+        switch result {
+        case .success:
+            loaded = false
+            await load(force: true)
+            suggestRespring = true
+            alertMessage = L("Badges restored. Refresh SpringBoard to apply.")
+        case .failure(let err):
+            suggestRespring = false
+            alertMessage = L("Failed: ") + err.localizedDescription
+        }
+    }
+
     func load(force: Bool = false) async {
         guard force || !loaded else { return }
         busy = true
@@ -331,7 +417,7 @@ final class BadgeModel: ObservableObject {
                 let list = try BadgeStore.shared.loadBadges { collector.add($0) }
                 return .success(list)
             } catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value
@@ -356,7 +442,7 @@ final class BadgeModel: ObservableObject {
                 try BadgeStore.shared.setBadge(value, for: bundleID) { collector.add($0) }
                 return .success(())
             } catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value
@@ -386,7 +472,7 @@ final class BadgeModel: ObservableObject {
                 try BadgeStore.shared.clearAllBadges { collector.add($0) }
                 return .success(())
             } catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value

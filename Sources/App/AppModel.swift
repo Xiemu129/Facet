@@ -256,7 +256,7 @@ final class AppModel: ObservableObject {
             do {
                 return .success(try store.apply(pngData: pngData, to: card, log: { collector.add($0) }))
             } catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value
@@ -281,7 +281,7 @@ final class AppModel: ObservableObject {
         let result: Result<Int, Error> = await Task.detached(priority: .userInitiated) {
             do { return .success(try store.restore(backupID: entry.id, log: { collector.add($0) })) }
             catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value

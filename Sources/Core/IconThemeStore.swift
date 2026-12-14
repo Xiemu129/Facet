@@ -47,9 +47,15 @@ final class IconThemeStore {
     private let iconStatePath = "/private/var/mobile/Library/SpringBoard/IconState.plist"
     private let desiredIconStatePath = "/private/var/mobile/Library/SpringBoard/DesiredIconState.plist"
 
-    private var baseDir: URL {
+    private let inPlaceBasePath = "/private/var/mobile/Library/SpringBoard/.facet-icontheme"
+
+    private var legacyBaseDir: URL {
         fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Facet/IconTheme", isDirectory: true)
+    }
+
+    private var baseDir: URL {
+        URL(fileURLWithPath: inPlaceBasePath, isDirectory: true)
     }
 
     private var backupsDir: URL {
@@ -72,8 +78,46 @@ final class IconThemeStore {
         backupsDir.appendingPathComponent("DesiredIconState.plist")
     }
 
+    private func migrateLegacyIfNeeded() {
+        guard fm.fileExists(atPath: legacyBaseDir.path) else { return }
+        try? Hotd0g.grant(libraryRoot)
+        try? Hotd0g.ensureDirectory(backupsDir.path)
+        try? Hotd0g.ensureDirectory(thumbnailsDir.path)
+        let pairs: [(URL, String)] = [
+            (legacyBaseDir.appendingPathComponent("records.json"), recordsURL.path),
+            (legacyBaseDir.appendingPathComponent("Backups/IconState.plist"), iconStateBackupURL.path),
+            (legacyBaseDir.appendingPathComponent("Backups/DesiredIconState.plist"), desiredIconStateBackupURL.path),
+        ]
+        for (src, dst) in pairs where fm.fileExists(atPath: src.path) {
+            if !Hotd0g.fileExists(dst), let data = try? Data(contentsOf: src) {
+                try? Hotd0g.writeCreating(dst, data)
+            }
+            if Hotd0g.fileExists(dst) {
+                try? fm.removeItem(at: src)
+            }
+        }
+        let legacyThumbs = legacyBaseDir.appendingPathComponent("Thumbnails", isDirectory: true)
+        if let items = try? fm.contentsOfDirectory(at: legacyThumbs, includingPropertiesForKeys: nil) {
+            for item in items {
+                let dst = thumbnailsDir.appendingPathComponent(item.lastPathComponent).path
+                if !Hotd0g.fileExists(dst), let data = try? Data(contentsOf: item) {
+                    try? Hotd0g.writeCreating(dst, data)
+                }
+                if Hotd0g.fileExists(dst) {
+                    try? fm.removeItem(at: item)
+                }
+            }
+        }
+    }
+
     var hasLayoutBackup: Bool {
-        fm.fileExists(atPath: iconStateBackupURL.path)
+        migrateLegacyIfNeeded()
+        return Hotd0g.fileExists(iconStateBackupURL.path)
+    }
+
+    var backupDate: Date? {
+        migrateLegacyIfNeeded()
+        return Hotd0g.modificationDate(iconStateBackupURL.path)
     }
 
     // MARK: - Records & Thumbnails
@@ -84,7 +128,8 @@ final class IconThemeStore {
 
     /// A failed read must never turn into an empty list during a mutation.
     private func readRecords() throws -> [ThemedIconRecord] {
-        guard let data = try StoredFile.readIfPresent(recordsURL) else {
+        migrateLegacyIfNeeded()
+        guard let data = try Hotd0g.readOptional(recordsURL.path) else {
             return []
         }
         let list = try JSONDecoder().decode([ThemedIconRecord].self, from: data)
@@ -95,25 +140,30 @@ final class IconThemeStore {
     }
 
     private func saveRecords(_ records: [ThemedIconRecord]) throws {
-        try fm.createDirectory(at: baseDir, withIntermediateDirectories: true)
+        try Hotd0g.ensureDirectory(baseDir.path)
         let data = try JSONEncoder().encode(records)
-        try data.write(to: recordsURL, options: .atomic)
+        try Hotd0g.writeCreating(recordsURL.path, data)
     }
 
     func thumbnailData(for record: ThemedIconRecord) -> Data? {
+        migrateLegacyIfNeeded()
         let url = thumbnailsDir.appendingPathComponent("\(record.webclipID).png")
-        return try? Data(contentsOf: url)
+        if let thumb = (try? Hotd0g.readOptional(url.path)) ?? nil {
+            return thumb
+        }
+        let clipIcon = "\(webClipsDir)/\(record.webclipID).webclip/icon.png"
+        return (try? Hotd0g.readOptional(clipIcon)) ?? nil
     }
 
     private func saveThumbnail(_ pngData: Data, webclipID: String) {
-        try? fm.createDirectory(at: thumbnailsDir, withIntermediateDirectories: true)
+        try? Hotd0g.ensureDirectory(thumbnailsDir.path)
         let url = thumbnailsDir.appendingPathComponent("\(webclipID).png")
-        try? pngData.write(to: url, options: .atomic)
+        try? Hotd0g.writeCreating(url.path, pngData)
     }
 
     private func removeThumbnail(webclipID: String) {
         let url = thumbnailsDir.appendingPathComponent("\(webclipID).png")
-        try? fm.removeItem(at: url)
+        try? Hotd0g.remove(url.path)
     }
 
     // MARK: - Scan Home Screen Apps from IconState.plist
@@ -267,10 +317,13 @@ final class IconThemeStore {
 
     func restoreAll(log: (String) -> Void) throws {
         try Hotd0g.grant(libraryRoot)
+        migrateLegacyIfNeeded()
         let records = try readRecords()
         // Validate both snapshots before deleting any clips or their recovery records.
-        let primary = try Data(contentsOf: iconStateBackupURL)
-        let desired = try StoredFile.readIfPresent(desiredIconStateBackupURL)
+        guard let primary = try Hotd0g.readOptional(iconStateBackupURL.path) else {
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+        let desired = try Hotd0g.readOptional(desiredIconStateBackupURL.path)
         _ = try StoredFile.dictionary(primary, at: iconStateBackupURL)
         if let desired {
             _ = try StoredFile.dictionary(desired, at: desiredIconStateBackupURL)
@@ -288,19 +341,22 @@ final class IconThemeStore {
         }
         log("removed \(records.count) WebClip(s)")
         try saveRecords([])
+        try? Hotd0g.remove(iconStateBackupURL.path)
+        try? Hotd0g.remove(desiredIconStateBackupURL.path)
     }
 
     // MARK: - IconState.plist Helpers
 
     private func backupIconStateIfNeeded(_ log: (String) -> Void) throws {
-        try fm.createDirectory(at: backupsDir, withIntermediateDirectories: true)
+        migrateLegacyIfNeeded()
+        try Hotd0g.ensureDirectory(backupsDir.path)
         for (path, data, _) in try layouts() {
             let url = path == iconStatePath ? iconStateBackupURL : desiredIconStateBackupURL
-            if let saved = try StoredFile.readIfPresent(url) {
+            if let saved = try Hotd0g.readOptional(url.path) {
                 _ = try StoredFile.dictionary(saved, at: url)
                 continue
             }
-            try data.write(to: url, options: .atomic)
+            try Hotd0g.writeCreating(url.path, data)
             log("backed up \(url.lastPathComponent) (\(data.count)B)")
         }
     }
@@ -463,10 +519,16 @@ final class IconThemeStore {
     }
 
     private func removeWebClipDirectory(_ dir: String) throws {
-        do {
-            try fm.removeItem(atPath: dir)
-        } catch CocoaError.fileNoSuchFile {
+        guard fm.fileExists(atPath: dir) else {
             // A prior attempt may have removed this clip before saving the records.
+            return
+        }
+        // The WebClips directory lives under /var/mobile/Library, so deletion must go through
+        // hotd0g (which grants the parent and unlinks); plain FileManager here is EPERM ("no access").
+        try? Hotd0g.grant(webClipsDir)
+        Hotd0g.removeDirectoryRecursive(dir)
+        if fm.fileExists(atPath: dir) {
+            throw IconThemeError.io("could not remove \((dir as NSString).lastPathComponent)")
         }
     }
 
@@ -530,6 +592,7 @@ final class IconThemeModel: ObservableObject {
     @Published var offerRespring = false
 
     var hasLayoutBackup: Bool { IconThemeStore.shared.hasLayoutBackup }
+    var backupDate: Date? { IconThemeStore.shared.backupDate }
 
     init() {
         records = IconThemeStore.shared.loadRecords()
@@ -557,7 +620,7 @@ final class IconThemeModel: ObservableObject {
                 )
                 return .success(rec)
             } catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value
@@ -585,7 +648,7 @@ final class IconThemeModel: ObservableObject {
                 try IconThemeStore.shared.restore(record, log: { collector.add($0) })
                 return .success(())
             } catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value
@@ -613,7 +676,7 @@ final class IconThemeModel: ObservableObject {
                 try IconThemeStore.shared.restoreAll(log: { collector.add($0) })
                 return .success(())
             } catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value

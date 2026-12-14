@@ -157,40 +157,99 @@ final class StatusBarStore {
     }
     let accessMethod = "hotd0g · AirBeep shim"
 
-    private var backupURL: URL {
+    private let inPlaceDir = "/private/var/mobile/Library/SpringBoard/.facet-statusbar"
+    private var inPlaceBackupPath: String { inPlaceDir + "/statusBarOverrides.orig" }
+    private var inPlaceArchiveBackupPath: String { inPlaceDir + "/StatusBarOverrides.archive.orig" }
+    fileprivate var inPlaceConfigPath: String { inPlaceDir + "/statusBar-config.json" }
+
+    private var legacyBackupURL: URL {
         fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Facet/StatusBarBackup/statusBarOverrides")
     }
 
-    private var archiveBackupURL: URL {
+    private var legacyArchiveBackupURL: URL {
         fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Facet/StatusBarBackup/StatusBarOverrides.archive")
     }
 
-    var hasBackup: Bool {
-        fm.fileExists(atPath: (usesArchive ? archiveBackupURL : backupURL).path)
-    }
-
-    /// Snapshots the current override file (via the shim) before the first write.
-    private func backupOriginalIfNeeded(_ log: (String) -> Void) throws {
-        try fm.createDirectory(at: backupURL.deletingLastPathComponent(),
-                               withIntermediateDirectories: true)
-        if !fm.fileExists(atPath: backupURL.path) {
-            if let data = try Hotd0g.readOptional(file) {
-                try data.write(to: backupURL, options: .atomic)
-                log("backed up original statusBarOverrides (\(data.count)B)")
-            } else {
-                try Data().write(to: backupURL, options: .atomic)
-                log("no original statusBarOverrides; recorded empty backup")
+    fileprivate func migrateLegacyIfNeeded() {
+        if fm.fileExists(atPath: legacyBackupURL.path),
+           let data = try? Data(contentsOf: legacyBackupURL) {
+            if !Hotd0g.fileExists(inPlaceBackupPath) {
+                try? Hotd0g.ensureDirectory(inPlaceDir)
+                try? Hotd0g.writeCreating(inPlaceBackupPath, data)
+            }
+            if Hotd0g.fileExists(inPlaceBackupPath) {
+                try? fm.removeItem(at: legacyBackupURL)
             }
         }
-        if !fm.fileExists(atPath: archiveBackupURL.path) {
+        if fm.fileExists(atPath: legacyArchiveBackupURL.path),
+           let data = try? Data(contentsOf: legacyArchiveBackupURL) {
+            if !Hotd0g.fileExists(inPlaceArchiveBackupPath) {
+                try? Hotd0g.ensureDirectory(inPlaceDir)
+                try? Hotd0g.writeCreating(inPlaceArchiveBackupPath, data)
+            }
+            if Hotd0g.fileExists(inPlaceArchiveBackupPath) {
+                try? fm.removeItem(at: legacyArchiveBackupURL)
+            }
+        }
+        let legacyCfg = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Facet/statusBar-config.json")
+        if fm.fileExists(atPath: legacyCfg.path),
+           let data = try? Data(contentsOf: legacyCfg) {
+            if !Hotd0g.fileExists(inPlaceConfigPath) {
+                try? Hotd0g.ensureDirectory(inPlaceDir)
+                try? Hotd0g.writeCreating(inPlaceConfigPath, data)
+            }
+            if Hotd0g.fileExists(inPlaceConfigPath) {
+                try? fm.removeItem(at: legacyCfg)
+            }
+        }
+    }
+
+    var hasBackup: Bool {
+        migrateLegacyIfNeeded()
+        let bakPath = usesArchive ? inPlaceArchiveBackupPath : inPlaceBackupPath
+        let livePath = usesArchive ? archiveFile : file
+        return Hotd0g.fileExists(bakPath) || Hotd0g.fileExists(livePath)
+    }
+
+    var backupDate: Date? {
+        migrateLegacyIfNeeded()
+        let bakPath = usesArchive ? inPlaceArchiveBackupPath : inPlaceBackupPath
+        let livePath = usesArchive ? archiveFile : file
+        return Hotd0g.modificationDate(bakPath) ?? Hotd0g.modificationDate(livePath)
+    }
+
+    /// Snapshots the current override file (in-place in SpringBoard/.facet-statusbar) before writes.
+    private func backupOriginalIfNeeded(_ log: (String) -> Void) throws {
+        migrateLegacyIfNeeded()
+        try Hotd0g.ensureDirectory(inPlaceDir)
+        if !Hotd0g.fileExists(inPlaceBackupPath) {
+            if let data = try Hotd0g.readOptional(file) {
+                try Hotd0g.writeCreating(inPlaceBackupPath, data)
+                log("backed up original statusBarOverrides (\(data.count)B)")
+            } else {
+                try Hotd0g.writeCreating(inPlaceBackupPath, Data())
+                log("no original statusBarOverrides; recorded empty backup")
+            }
+        } else {
+            // Touch backup timestamp on each operation while preserving original payload
+            if let orig = try? Hotd0g.readOptional(inPlaceBackupPath) {
+                try? Hotd0g.writeCreating(inPlaceBackupPath, orig)
+            }
+        }
+        if !Hotd0g.fileExists(inPlaceArchiveBackupPath) {
             if let data = try Hotd0g.readOptional(archiveFile) {
-                try data.write(to: archiveBackupURL, options: .atomic)
+                try Hotd0g.writeCreating(inPlaceArchiveBackupPath, data)
                 log("backed up original StatusBarOverrides.archive (\(data.count)B)")
             } else {
-                try Data().write(to: archiveBackupURL, options: .atomic)
+                try Hotd0g.writeCreating(inPlaceArchiveBackupPath, Data())
                 log("no original StatusBarOverrides.archive; recorded empty backup")
+            }
+        } else {
+            if let orig = try? Hotd0g.readOptional(inPlaceArchiveBackupPath) {
+                try? Hotd0g.writeCreating(inPlaceArchiveBackupPath, orig)
             }
         }
     }
@@ -238,8 +297,8 @@ final class StatusBarStore {
             let name = usesArchive ? "StatusBarOverrides.archive" : "statusBarOverrides"
             throw StatusBarStoreError.io(L("verification failed: ") + name)
         }
-        try? fm.removeItem(at: backupURL)
-        try? fm.removeItem(at: archiveBackupURL)
+        try? Hotd0g.remove(inPlaceBackupPath)
+        try? Hotd0g.remove(inPlaceArchiveBackupPath)
     }
 
     /// Undo the active archive when the user turns off the last hidden icon.
@@ -248,7 +307,7 @@ final class StatusBarStore {
         guard try Hotd0g.readOptional(archiveFile) == nil else {
             throw StatusBarStoreError.io(L("verification failed: StatusBarOverrides.archive"))
         }
-        try? fm.removeItem(at: archiveBackupURL)
+        try? Hotd0g.remove(inPlaceArchiveBackupPath)
         log("removed and verified StatusBarOverrides.archive (reboot required)")
     }
 
@@ -298,31 +357,31 @@ final class StatusBarModel: ObservableObject {
 
     private var applied = StatusBarConfig()
 
-    /// Persisted as a file instead of UserDefaults: a respring right after
-    /// Apply can drop an unsynchronised defaults write, which made the toggles
-    /// come back off even though the override had applied.
-    private var configURL: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Facet/statusBar-config.json")
+    /// Persisted in-place under `/private/var/mobile/Library/SpringBoard/.facet-statusbar`
+    /// so it survives both immediate respring and Facet uninstall/reinstall.
+    private var inPlaceConfigPath: String {
+        StatusBarStore.shared.inPlaceConfigPath
     }
 
     private func loadConfig() -> StatusBarConfig? {
-        guard let data = try? Data(contentsOf: configURL),
+        StatusBarStore.shared.migrateLegacyIfNeeded()
+        guard let data = (try? Hotd0g.readOptional(inPlaceConfigPath)) ?? nil,
               let saved = try? JSONDecoder().decode(StatusBarConfig.self, from: data) else { return nil }
         return saved
     }
 
     private func saveConfig(_ config: StatusBarConfig) {
-        try? FileManager.default.createDirectory(at: configURL.deletingLastPathComponent(),
-                                                 withIntermediateDirectories: true)
+        let dir = (inPlaceConfigPath as NSString).deletingLastPathComponent
+        try? Hotd0g.ensureDirectory(dir)
         if let data = try? JSONEncoder().encode(config) {
-            try? data.write(to: configURL, options: .atomic)
+            try? Hotd0g.writeCreating(inPlaceConfigPath, data)
         }
     }
 
     var accessMethod: String { StatusBarStore.shared.accessMethod }
     var usesArchive: Bool { StatusBarStore.shared.usesArchive }
     var hasBackup: Bool { StatusBarStore.shared.hasBackup }
+    var backupDate: Date? { StatusBarStore.shared.backupDate }
 
     // Saved preferences can outlive the archive or come from a previous encoder.
     var canApply: Bool {
@@ -354,7 +413,7 @@ final class StatusBarModel: ObservableObject {
                 }
                 return .success(())
             } catch {
-                collector.add("❌ \(error.localizedDescription)")
+                collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
         }.value
@@ -387,7 +446,7 @@ final class StatusBarModel: ObservableObject {
         let collector = LineCollector()
         let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
             do { try StatusBarStore.shared.restore(log: { collector.add($0) }); return .success(()) }
-            catch { collector.add("❌ \(error.localizedDescription)"); return .failure(error) }
+            catch { collector.add("[Err] \(error.localizedDescription)"); return .failure(error) }
         }.value
         busy = false
         log = collector.snapshot
@@ -395,7 +454,7 @@ final class StatusBarModel: ObservableObject {
         case .success:
             config = StatusBarConfig()
             applied = config
-            try? FileManager.default.removeItem(at: configURL)
+            try? Hotd0g.remove(inPlaceConfigPath)
             if StatusBarStore.shared.usesArchive {
                 offerRespring = false
                 alertMessage = L("Status bar archive removed. Reboot your device immediately without respringing — respringing causes SpringBoard to write the old override back from systemstatusd.")

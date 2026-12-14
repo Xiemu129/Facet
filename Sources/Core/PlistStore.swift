@@ -28,6 +28,7 @@ final class PlistStore {
 
     let accessMethod = "hotd0g · Library/Preferences"
     private let recordKey = "Facet.prefs.written.v1"
+    private let inPlaceBackupDir = "/private/var/mobile/Library/Preferences/.facet-backups"
 
     // MARK: - Keys Facet has written (for restore)
 
@@ -36,17 +37,37 @@ final class PlistStore {
         return map[domain.rawValue] ?? []
     }
 
-    private func snapshotURL(_ domain: PlistDomain) -> URL {
+    private func legacySnapshotURL(_ domain: PlistDomain) -> URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Facet/PreferenceBackups")
             .appendingPathComponent(domain.fileName)
     }
 
+    private func snapshotPath(_ domain: PlistDomain) -> String {
+        inPlaceBackupDir + "/" + domain.rawValue + ".snapshot.plist"
+    }
+
+    private func migrateLegacyIfNeeded(_ domain: PlistDomain) {
+        let legacy = legacySnapshotURL(domain)
+        guard FileManager.default.fileExists(atPath: legacy.path),
+              let data = try? Data(contentsOf: legacy) else { return }
+        let dest = snapshotPath(domain)
+        if !Hotd0g.fileExists(dest) {
+            try? Hotd0g.ensureDirectory(inPlaceBackupDir)
+            try? Hotd0g.writeCreating(dest, data)
+        }
+        if Hotd0g.fileExists(dest) {
+            try? FileManager.default.removeItem(at: legacy)
+        }
+    }
+
     /// An empty array records an originally absent key. A single element preserves
     /// its exact plist value, including an explicit false or an empty collection.
     private func originals(_ domain: PlistDomain) throws -> [String: [Any]] {
-        let url = snapshotURL(domain)
-        guard let data = try StoredFile.readIfPresent(url) else {
+        migrateLegacyIfNeeded(domain)
+        let path = snapshotPath(domain)
+        let url = URL(fileURLWithPath: path)
+        guard let data = try Hotd0g.readOptional(path) else {
             return [:]
         }
         guard let values = try StoredFile.dictionary(data, at: url) as? [String: [Any]],
@@ -57,19 +78,25 @@ final class PlistStore {
     }
 
     private func snapshot(_ domain: PlistDomain, keys: [String], current: [String: Any]) throws {
-        var saved = try originals(domain)
+        var saved = (try? originals(domain)) ?? [:]
         let legacy = Set(recordedKeys(domain))
-        for key in keys where saved[key] == nil && !legacy.contains(key) {
+        for key in legacy where saved[key] == nil {
+            saved[key] = []
+        }
+        for key in keys where saved[key] == nil {
             saved[key] = current[key].map { [$0] } ?? []
         }
         guard !saved.isEmpty else {
             return
         }
-        let url = snapshotURL(domain)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
-                                                withIntermediateDirectories: true)
+        try Hotd0g.ensureDirectory(inPlaceBackupDir)
         let bytes = try PropertyListSerialization.data(fromPropertyList: saved, format: .binary, options: 0)
-        try bytes.write(to: url, options: .atomic)
+        try Hotd0g.writeCreating(snapshotPath(domain), bytes)
+    }
+
+    func backupDate(_ domain: PlistDomain) -> Date? {
+        migrateLegacyIfNeeded(domain)
+        return Hotd0g.modificationDate(snapshotPath(domain))
     }
 
     private func clearRecorded(_ domain: PlistDomain) {
@@ -107,7 +134,8 @@ final class PlistStore {
     }
 
     func hasBackup(_ domain: PlistDomain) -> Bool {
-        !recordedKeys(domain).isEmpty || FileManager.default.fileExists(atPath: snapshotURL(domain).path)
+        migrateLegacyIfNeeded(domain)
+        return !recordedKeys(domain).isEmpty || Hotd0g.fileExists(snapshotPath(domain))
     }
 
     // MARK: - Write
@@ -181,7 +209,7 @@ final class PlistStore {
         }
         try writeFileFallback(domain, changes: changes, captureOriginals: false, log: log)
         if !saved.isEmpty {
-            try FileManager.default.removeItem(at: snapshotURL(domain))
+            try? Hotd0g.remove(snapshotPath(domain))
         }
         clearRecorded(domain)
         return true
