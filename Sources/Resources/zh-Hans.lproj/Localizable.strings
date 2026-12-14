@@ -421,3 +421,66 @@
 "Remove All Custom Icons & Restore Layout" = "移除所有自定义图标并还原布局";
 "Restore backed-up app badges" = "还原备份的应用角标";
 "All backups are saved in-place inside the target system directories, so they can still be restored after reinstalling Facet." = "所有备份均保存在对应系统原目录中，删除并重新安装 Facet 后依然可以直接还原。";
+
+/* Camera Features (verified non-internal customer-build keys) */
+"Camera Features" = "进阶与 iOS 27 特性";
+"Mute video recording audio" = "录像强制静音";
+"Disables audio capture when recording video in Camera." = "录像时禁用麦克风收音，录制纯画面无声视频。";
+"Alternate Camera UI layout" = "相机备选界面布局";
+"Uses the alternate iPhone layout in Camera." = "启用系统内置的相机备选界面布局。";
+"Ultra Wide & Telephoto Night mode" = "超广角与长焦夜景模式";
+"Enables Night mode on Ultra Wide and Telephoto lenses on older models." = "在旧机型上为超广角和长焦镜头启用夜景模式。";
+"Cinematic audio mixing" = "电影级混音音频";
+"Enables Cinematic audio capture capability on older models." = "在旧机型上开启电影级空间混音录制能力。";
+"TrueVideo" = "TrueVideo";
+"Enables TrueVideo capture capability on older models." = "在旧机型上开启 TrueVideo 录制能力。";
+"Smart Framing" = "智能构图（Smart Framing）";
+"Enables Center Stage / Smart Framing capability on older models." = "在旧机型上解锁人物居中与智能构图能力。";
+"Auto Smart Framing" = "自动智能构图";
+"Enables automatic Smart Framing adjustment on older models." = "在旧机型上开启自动智能构图调整。";
+"Personal Photographer mode" = "个人摄影师模式";
+"Enables the iOS 27 Personal Photographer guided capture mode." = "开启 iOS 27 个人摄影师辅助拍摄模式。";
+
+/* Display, Clipboard, Accessibility & Extra Camera Retail Switches */
+"Display" = "显示";
+"Clipboard" = "剪贴板";
+"Accessibility" = "辅助与触感";
+"External display high refresh rate & VRR" = "外接显示器高刷与 VRR";
+"Unlocks high refresh rate and Variable Refresh Rate (VRR) on external USB-C displays." = "为外接 USB-C 显示器解锁高刷新率与可变刷新率（VRR）。";
+"Disable Universal Clipboard only" = "保留接力，单独关闭通用剪贴板";
+"Stops cross-device clipboard sync while keeping Handoff enabled." = "仅关闭跨设备剪贴板同步，不影响 Mac/iPad 接力（Handoff）。";
+"Announce all silent pastes" = "强制提示所有静默粘贴";
+"Forces the top paste banner even for silently allowed background reads." = "连系统原本静默放行的剪贴板读取也强制弹出顶部横幅，抓偷读神器。";
+"Play sound on paste" = "粘贴与读取时播放提示音";
+"Plays a system alert sound whenever an app reads or pastes from the clipboard." = "只要有应用读取或粘贴剪贴板就播放系统提示音。";
+"Hide Back Tap confirmation banner" = "隐藏轻点背面确认横幅";
+"Suppresses the top notification banner when triggering Back Tap." = "触发「轻点背面」时不再在顶部弹出提示横幅。";
+"Music Haptics enhanced percussion" = "音乐触感：增强鼓点与打击乐";
+"Boosts drum and percussion tactile feedback in Music Haptics." = "增强音乐触感反馈中的鼓点与低频节奏震动。";
+"Music Haptics enhanced vocals" = "音乐触感：增强人声";
+"Boosts vocal tactile feedback in Music Haptics." = "增强音乐触感反馈中的人声震动层次。";
+"AssistiveTouch bubble mode" = "辅助触控气泡模式";
+"Enables the floating bubble interaction style for AssistiveTouch." = "为辅助触控（小白点）开启悬浮气泡交互样式。";
+"Always show lens aperture" = "常驻显示物理光圈";
+"Keeps the live physical aperture readout visible in the viewfinder." = "在相机取景框顶部始终显示当前物理光圈数值。";
+"Always show focus distance" = "常驻显示对焦位置";
+"Keeps the live manual focus position indicator visible in the viewfinder." = "在相机取景框顶部始终显示当前对焦距离指示器。";
+"Always show Dual Capture PIP indicator" = "常驻显示双摄前置画中画指示器";
+"Keeps the front camera PIP status indicator visible in the viewfinder." = "在取景框中始终显示同步双拍前置小窗状态。";
+"Single shot on timer (no 10-burst)" = "倒计时只拍 1 张（关闭 10 连拍）";
+"Takes a single photo instead of a 10-photo burst when using the self-timer." = "使用定时自拍时仅拍单张照片，不再强制连拍 10 张占相册。";
+"Preserve all Camera settings" = "一键保留全部相机设置";
+"Remembers all Camera modes, controls, and parameters across launches." = "冷启动后完整保留所有相机模式、参数与控制项状态。";
+"Night starburst mitigation" = "夜景星芒与眩光抑制";
+"Reduces bright point-light starburst glare in night photos." = "开启夜景强光源星芒与眩光抑制处理。";
+"C2PA provenance capture" = "C2PA 真实性数字凭证拍摄";
+"Embeds tamper-evident C2PA authenticity metadata into captured photos." = "在拍摄照片中写入防篡改 C2PA 内容来源与真实性凭证。";
+"Orientation guide overlay" = "方向指示叠加层";
+"Shows the Camera orientation overlay guide." = "在相机取景界面中显示方向辅助叠加层。";
+
+/* Safari Retail Switches */
+"Safari" = "Safari 浏览器";
+"Unlimited Safari tabs" = "解除 Safari 500 个标签页上限";
+"Removes Safari’s 500-tab limit." = "移除 Safari 最多打开 500 个标签页的数量限制。";
+"Safari automatic dark mode for web pages" = "Safari 网页全局自动深色模式";
+"Enables Safari’s built-in automatic dark appearance for light websites (iOS 27+)." = "开启 Safari 内置的原生网页自动暗黑适配（白底网页自动转深色，iOS 27+）。";

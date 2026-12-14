@@ -10,6 +10,10 @@ enum PlistDomain: String, CaseIterable {
     case springboard = "com.apple.springboard"
     case globalPreferences = ".GlobalPreferences"
     case camera = "com.apple.camera"
+    case coreAnimation = "com.apple.coreanimation"
+    case pasteboard = "com.apple.Pasteboard"
+    case accessibility = "com.apple.Accessibility"
+    case safari = "com.apple.mobilesafari"
 
     var fileName: String { rawValue + ".plist" }
 }
@@ -28,7 +32,7 @@ final class PlistStore {
 
     let accessMethod = "hotd0g · Library/Preferences"
     private let recordKey = "Facet.prefs.written.v1"
-    private let inPlaceBackupDir = "/private/var/mobile/Library/Preferences/.facet-backups"
+    private let inPlaceBackupDir = "/private/var/mobile/Library/SpringBoard/.facet-prefs"
 
     // MARK: - Keys Facet has written (for restore)
 

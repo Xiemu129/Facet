@@ -956,7 +956,15 @@ NSDictionary *hd_grant_path(NSString *path) {
     L(@"grant: %@", canonical);
     if ([canonical isEqualToString:@"/private/var/mobile/Library"] ||
         [canonical hasPrefix:@"/private/var/mobile/Library/"]) {
-        return hd_fid_grant(canonical);
+        NSDictionary *grant = hd_fid_grant(canonical);
+        // FileProvider refuses hidden items such as .facet-backups (EPERM);
+        // the Library token covers every descendant, so fall back to it.
+        if (![grant[@"ok"] boolValue] && !ConnectionLost() &&
+            ![canonical isEqualToString:@"/private/var/mobile/Library"]) {
+            L(@"grant %@ failed (%@), falling back to Library", canonical, grant[@"detail"]);
+            grant = hd_fid_grant(@"/private/var/mobile/Library");
+        }
+        return grant;
     }
     return hd_bookmark_grant(canonical);
 }
