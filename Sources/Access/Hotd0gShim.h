@@ -58,6 +58,15 @@ NSDictionary<NSString *, id> *hd_connect(void);
 HD_SWIFT_NONISOLATED
 NSDictionary<NSString *, id> *hd_grant_path(NSString *path);
 
+/// Grants sandbox access to `path` through the PhotosFileProvider traversal
+/// route (needed for `/private/var/mobile/Container*` and `/private/var/mobile/Media`,
+/// where plain bookmark creation is rejected by the sandbox).
+///
+/// Returns @{ @"ok": @YES/@NO, @"stage": NSString, @"detail": NSString,
+///            @"path": NSString (resolved path) }.
+HD_SWIFT_NONISOLATED
+NSDictionary<NSString *, id> *hd_photos_grant(NSString *path);
+
 /// Reads a whole file. Grants access to the parent directory first.
 ///
 /// Returns @{ @"ok": @YES/@NO, @"stage": NSString, @"detail": NSString,
@@ -104,6 +113,12 @@ NSDictionary<NSString *, id> *hd_signing_info(void);
 /// YangJiiii/blobswap). Returns the kernel handle (>= 0) on success, or -1.
 HD_SWIFT_NONISOLATED
 int64_t hd_consume_token(NSString *token);
+
+/// Issues a transferable read-write sandbox-extension token for `path`.
+/// The process must already hold access to `path` (e.g. after a grant).
+/// Returns nil when the sandbox refuses to issue the extension.
+HD_SWIFT_NONISOLATED
+NSString * _Nullable hd_issue_token(NSString *path);
 
 NS_ASSUME_NONNULL_END
 

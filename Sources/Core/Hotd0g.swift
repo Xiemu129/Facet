@@ -19,7 +19,16 @@ enum Hotd0gError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .xpc(let s): return L("Could not reach the helper service: ") + s
+        case .xpc(let s):
+            let lower = s.lowercased()
+            if Hotd0g.bundleMismatch()
+                || lower.contains("interrupted")
+                || lower.contains("invalidated")
+                || lower.contains("4097")
+                || lower.contains("could not create") {
+                return L("Signing / Bundle ID mismatch: the system helper rejected the XPC connection. Set the app's Bundle ID to match your certificate's App ID when signing, or install via SideStore / AltStore / LiveContainer / a wildcard certificate.")
+            }
+            return L("Could not reach the helper service: ") + s
         case .access(let s): return L("Could not obtain access: ") + s
         case .io(let s): return L("Read/write failed: ") + s
         }
@@ -153,6 +162,93 @@ enum Hotd0g {
         tokenLock.unlock()
     }
 
+    // MARK: - Activation helper (issue tokens for other Bundle IDs)
+
+    /// Roots granted and issued by the activation helper, matching
+    /// YangJiiii/blobswap's hotd0g helper.
+    static let helperRoots = [
+        "/private/var/mobile/Containers/Data/Application",
+        "/private/var/mobile/Media",
+        "/private/var/mobile/Library",
+    ]
+
+    private static let helperTokenDefaultsKey = "Facet.helperToken.v1"
+    private static var helperActivatedFlag = false
+
+    static var isHelperActivatedThisSession: Bool {
+        tokenLock.lock()
+        defer { tokenLock.unlock() }
+        return helperActivatedFlag
+    }
+
+    static var lastHelperToken: String {
+        get { UserDefaults.standard.string(forKey: helperTokenDefaultsKey) ?? "" }
+        set {
+            if newValue.isEmpty {
+                UserDefaults.standard.removeObject(forKey: helperTokenDefaultsKey)
+                tokenLock.lock()
+                helperActivatedFlag = false
+                tokenLock.unlock()
+            } else {
+                UserDefaults.standard.set(newValue, forKey: helperTokenDefaultsKey)
+            }
+        }
+    }
+
+    struct HelperActivationResult {
+        let tokens: [String]
+        let paths: [String]
+        let errors: [String]
+
+        var combinedToken: String { tokens.joined(separator: "\n") }
+        var succeeded: Bool { !tokens.isEmpty }
+    }
+
+    /// Grants the three supported roots and issues transferable read-write
+    /// sandbox-extension tokens that another Bundle ID can consume through
+    /// `importTokens(_:)`. Mirrors the activation helper in
+    /// YangJiiii/blobswap, so a different Bundle ID (including another Facet
+    /// build) can run alongside this one on a single explicit App ID profile.
+    static func activateHelper() -> HelperActivationResult {
+        var tokens: [String] = []
+        var paths: [String] = []
+        var errors: [String] = []
+
+        for root in helperRoots {
+            var resolved = normalizePath(root)
+            if !hasTokenCoverage(for: root) {
+                let grant = dict(hd_grant_path(root))
+                guard grant["ok"] as? Bool == true else {
+                    let detail = grant["detail"] as? String ?? "unknown"
+                    errors.append(root + ": " + detail)
+                    continue
+                }
+                if let granted = grant["path"] as? String, !granted.isEmpty {
+                    resolved = normalizePath(granted)
+                }
+            }
+            guard let token = hd_issue_token(resolved), !token.isEmpty else {
+                errors.append(root + ": " + L("Could not issue token."))
+                continue
+            }
+            if hd_consume_token(token) < 0 {
+                errors.append(root + ": " + L("Issued token could not be consumed."))
+                continue
+            }
+            tokens.append(token)
+            paths.append(resolved)
+        }
+
+        let combined = tokens.joined(separator: "\n")
+        if !combined.isEmpty {
+            lastHelperToken = combined
+            tokenLock.lock()
+            helperActivatedFlag = true
+            tokenLock.unlock()
+        }
+        return HelperActivationResult(tokens: tokens, paths: paths, errors: errors)
+    }
+
     // MARK: - Connection
 
     @discardableResult
@@ -166,7 +262,7 @@ enum Hotd0g {
     /// grant dance is unnecessary. Probed once against a directory no sandboxed
     /// app can open and no hotd0g token ever covers, so token order can't fool it.
     static let isUnsandboxed: Bool = {
-        let fd = open("/private/var/mobile/Media", O_RDONLY | O_DIRECTORY)
+        let fd = open("/private/var/mobile", O_RDONLY | O_DIRECTORY)
         if fd >= 0 { close(fd); return true }
         return false
     }()

@@ -162,6 +162,8 @@ final class PlistStore {
                                    captureOriginals: Bool, log: (String) -> Void) throws {
         do {
             try Hotd0g.grant("/private/var/mobile/Library")
+        } catch let err as Hotd0gError {
+            throw err
         } catch {
             throw PlistStoreError.io("Library grant failed: \(error.localizedDescription)")
         }

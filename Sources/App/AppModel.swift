@@ -55,7 +55,7 @@ final class AppModel: ObservableObject {
         FacetLog.shared.append("[app] signing: " + Hotd0g.signingSummary())
         if Hotd0g.bundleMismatch() {
             FacetLog.shared.append("[app] the signature application-identifier belongs to another app; siriactionsd will refuse XPC (4097)")
-            alertMessage = L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches com.huami.facet.")
+            alertMessage = L("Signing / Bundle ID mismatch: the system helper rejected the XPC connection. Set the app's Bundle ID to match your certificate's App ID when signing, or install via SideStore / AltStore / LiveContainer / a wildcard certificate.")
         }
         await rescan(showSpinner: cards.isEmpty)
         await runSelfTestIfNeeded()
