@@ -34,6 +34,7 @@
 #import <limits.h>
 #import <stdarg.h>
 #import <stdatomic.h>
+#import <stdlib.h>
 #import <string.h>
 #import <sys/mount.h>
 #import <sys/stat.h>
@@ -45,6 +46,7 @@
 #endif
 
 extern int64_t sandbox_extension_consume(const char *token);
+extern char *sandbox_extension_issue_file(const char *extension_class, const char *path, uint32_t flags);
 
 @class FPSandboxingURLWrapper;
 
@@ -903,6 +905,90 @@ static NSDictionary *hd_fid_grant(NSString *path) {
     return GrantFid(inode);
 }
 
+/// PhotosFileProvider path traversal. The daemon resolves the forged fpid out
+/// of its own tree and returns a scope token for the target path, which is what
+/// lets the process reach Containers/Media/Library without a sandbox exception.
+NSDictionary *hd_photos_grant(NSString *path) {
+    NSString *mediaRoot = @"/private/var/mobile/Media";
+    NSString *libraryRoot = @"/private/var/mobile/Library";
+    NSString *containersRoot = @"/private/var/mobile/Containers";
+    NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
+    if (!canonical.length) {
+        return @{ @"ok": @NO, @"stage": @"path", @"detail": @"empty path" };
+    }
+    NSDictionary *connection = hd_connect();
+    if (![connection[@"ok"] boolValue]) return connection;
+    if (ConnectionLost()) {
+        return @{ @"ok": @NO, @"stage": @"interrupted",
+                  @"detail": @"the XPC connection was interrupted" };
+    }
+
+    NSString *relative = nil;
+    if ([canonical isEqualToString:mediaRoot] ||
+        [canonical hasPrefix:[mediaRoot stringByAppendingString:@"/"]]) {
+        relative = @"../../../../../Media";
+        if (canonical.length > mediaRoot.length)
+            relative = [relative stringByAppendingString:[canonical substringFromIndex:mediaRoot.length]];
+    } else if ([canonical isEqualToString:libraryRoot] ||
+               [canonical hasPrefix:[libraryRoot stringByAppendingString:@"/"]]) {
+        relative = @"../../../../../Library";
+        if (canonical.length > libraryRoot.length)
+            relative = [relative stringByAppendingString:[canonical substringFromIndex:libraryRoot.length]];
+    } else if ([canonical hasPrefix:[containersRoot stringByAppendingString:@"/"]]) {
+        relative = [@"../../../../" stringByAppendingString:
+                    [canonical substringFromIndex:containersRoot.length + 1]];
+    } else {
+        return @{ @"ok": @NO, @"stage": @"path",
+                  @"detail": @"path must be under Media, Library or Containers" };
+    }
+
+    NSData *carrier = nil;
+    NSString *blob = nil;
+    NSString *domain = nil;
+    if (!FPCarrier(&carrier, &blob, &domain)) {
+        return @{ @"ok": @NO, @"stage": @"carrier",
+                  @"detail": @"could not build the carrier bookmark" };
+    }
+    NSString *fpid = FPIDMake(blob, @"com.apple.mobileslideshow.PhotosFileProvider", @"", relative);
+    NSString *forgeError = nil;
+    NSData *forged = RebuildWithKey(carrier, 0x2070,
+                                    [fpid dataUsingEncoding:NSUTF8StringEncoding],
+                                    0x0101, NO, &forgeError);
+    if (!forged) {
+        return @{ @"ok": @NO, @"stage": @"forge",
+                  @"detail": forgeError ?: @"could not forge the bookmark" };
+    }
+
+    NSString *url = nil;
+    NSString *error = nil;
+    NSData *scope = nil;
+    if (!ResolveOnceTimeout(forged, &url, &scope, &error, 8)) {
+        if (ConnectionLost()) {
+            return @{ @"ok": @NO, @"stage": @"interrupted",
+                      @"detail": @"the XPC connection was interrupted" };
+        }
+        return @{ @"ok": @NO, @"stage": @"resolve",
+                  @"detail": error.length ? error : @"no scope token in the reply" };
+    }
+    int64_t handle = ConsumeScope(scope);
+    if (handle < 0) {
+        return @{ @"ok": @NO, @"stage": @"consume",
+                  @"detail": @"the sandbox extension could not be consumed" };
+    }
+    const char *target = canonical.fileSystemRepresentation;
+    if (!target || access(target, R_OK) != 0) {
+        return @{ @"ok": @NO, @"stage": @"verify",
+                  @"detail": [NSString stringWithFormat:@"granted scope does not cover %@", canonical] };
+    }
+    NSString *resolved = NormalizedPrivatePath([url stringByStandardizingPath]);
+    L(@"grant(photos %@): %@ (handle %lld, token %@)", relative,
+      resolved.length ? resolved : canonical, handle, TokenClass(scope));
+    return @{ @"ok": @YES, @"stage": @"done",
+              @"path": resolved.length ? resolved : canonical,
+              @"handle": @(handle),
+              @"tokenClass": TokenClass(scope) };
+}
+
 static NSDictionary *hd_bookmark_grant(NSString *path) {
     struct stat status;
     if (lstat(path.fileSystemRepresentation, &status) != 0) {
@@ -965,6 +1051,14 @@ NSDictionary *hd_grant_path(NSString *path) {
             grant = hd_fid_grant(@"/private/var/mobile/Library");
         }
         return grant;
+    }
+    if ([canonical isEqualToString:@"/private/var/mobile/Media"] ||
+        [canonical hasPrefix:@"/private/var/mobile/Media/"] ||
+        [canonical hasPrefix:@"/private/var/mobile/Containers/"]) {
+        NSDictionary *grant = hd_photos_grant(canonical);
+        if ([grant[@"ok"] boolValue]) return grant;
+        L(@"grant %@ via Photos failed (%@), falling back to bookmark",
+          canonical, grant[@"detail"] ?: @"?");
     }
     return hd_bookmark_grant(canonical);
 }
@@ -1209,4 +1303,26 @@ int64_t hd_consume_token(NSString *token) {
         L(@"consume_token: failed (errno=%d)", errno);
     }
     return handle;
+}
+
+NSString *hd_issue_token(NSString *path) {
+    if (!path.length) return nil;
+    NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
+    if (!canonical.length) return nil;
+    const char *filePath = canonical.fileSystemRepresentation;
+    char *issued = filePath
+        ? sandbox_extension_issue_file("com.apple.app-sandbox.read-write", filePath, 0)
+        : NULL;
+    if (!issued) {
+        L(@"issue_token(%@): failed (errno=%d)", canonical, errno);
+        return nil;
+    }
+    NSString *token = [NSString stringWithUTF8String:issued];
+    free(issued);
+    if (!token.length) {
+        L(@"issue_token(%@): empty token", canonical);
+        return nil;
+    }
+    L(@"issue_token(%@): ok (%lu chars)", canonical, (unsigned long)token.length);
+    return token;
 }

@@ -2,6 +2,23 @@
 
 [English](CHANGELOG.md) | 简体中文
 
+## [0.2.5] - 2026-12-16
+
+### 优化
+
+- **沙盒 Token 自动激活**：进入 **关于 → 沙盒 Token（blobswap）** 时自动在后台静默完成激活并刷新可用 Token（不弹窗打扰、不覆盖剪贴板），再次进入页面无需每次手动点击激活。
+
+## [0.2.4] - 2026-12-16
+
+### 新增
+
+- **内置激活助手（生成并复制沙盒 Token）**：现在可在 **关于 → 沙盒 Token（blobswap）** 中直接通过 hotd0g 权限生成并一键复制可跨 Bundle ID 传递的读写沙盒扩展 Token（覆盖 `Containers/Data/Application`、`Media`、`Library`），方便其他 Bundle ID（另一份 Facet 或其他 hotd0g 工具）粘贴后直接运行。
+
+### 优化与修复
+
+- 优化 XPC 连接被拒绝 / 中断时的报错提示，明确指引签名时将 Bundle ID 修改为与证书一致的 App ID，或使用 SideStore / AltStore / LiveContainer / 通配符证书重新签名。
+- 修复导入 `/private/var/mobile/Media` 沙盒 Token 后可能误判为巨魔无沙盒环境的问题。
+
 ## [0.2.3] - 2026-12-14
 
 ### 新增

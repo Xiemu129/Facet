@@ -13,3 +13,5 @@
 "Leave empty to clear all apps." = "留空則清除全部 App。";
 "Clear badge for ${app} and respring" = "清除 ${app} 的紅點角標並註銷";
 "App" = "App";
+
+"Signing / Bundle ID mismatch: the system helper rejected the XPC connection. Set the app's Bundle ID to match your certificate's App ID when signing, or install via SideStore / AltStore / LiveContainer / a wildcard certificate." = "簽名憑證與 Bundle ID 不符，系統服務拒絕了 XPC 連線。簽名時請將 Bundle ID 修改為與憑證一致的 App ID，或使用 SideStore / AltStore / LiveContainer / 萬用字元憑證重新簽名。";
