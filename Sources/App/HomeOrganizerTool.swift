@@ -592,7 +592,7 @@ struct HomeOrganizerTool: View {
                 }
 
                 TextField(L("Describe how to organize your Home Screen…"), text: $promptDraft, axis: .vertical)
-                    .font(.subheadline)
+                    .font(.body)
                     .lineLimit(composerExpanded ? (3...8) : (1...1))
                     .focused($inputFocused)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -606,16 +606,16 @@ struct HomeOrganizerTool: View {
                 }
             }
             .padding(.horizontal, composerExpanded ? 14 : 16)
-            .padding(.vertical, composerExpanded ? 12 : 8)
+            .padding(.vertical, composerExpanded ? 14 : 15)
             .overlay(alignment: .trailing) {
                 if !composerExpanded {
                     sendOrStopButton
                         .padding(.trailing, 6)
                 }
             }
-            .facetGlassSurface(cornerRadius: composerExpanded ? 24 : 22, interactive: true)
+            .facetGlassSurface(cornerRadius: composerExpanded ? 24 : 26, interactive: true)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 10)
         .padding(.top, 6)
         .padding(.bottom, 10)
         .animation(.spring(response: 0.34, dampingFraction: 0.82), value: composerExpanded)
